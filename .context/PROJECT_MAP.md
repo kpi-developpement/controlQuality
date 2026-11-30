@@ -1,24 +1,30 @@
 # Project: controlQuality
-_llm_extractor v3.0 · 2026-11-30 10:14 · 37 files · ~10,570 tokens_
+_llm_extractor v3.0 · 2026-11-30 10:18 · 18 files · ~7,244 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** React 18, Vite, Axios, Express, Mongoose, Socket.IO
-**Files:** jsx 101, js 62, css 11, md 4, dockerfile 3, bash 2, yaml 2, json 2, html 1
+**Files:** jsx 101, js 82, css 11, md 4, dockerfile 3, bash 2, yaml 2, json 2, html 1
 **Manifests:**
 - `Frontend/package.json` — scripts: dev=`vite --host 0.0.0.0` | build=`vite build` | lint=`eslint .` | preview=`vite preview --host 0.0.0.0 --port 5173` · deps: axios@1.7.9, docx@9.6.1, react@18.3.1, react-dom@18.3.1, react-icons@5.5.0, react-select@5.10.2, recharts@3.4.1, socket.io-client@4.7.5, xlsx@0.18.5 · devDeps: @eslint/js, @types/react, @types/react-dom, @vitejs/plugin-react, eslint, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, vite
 - `backend/package.json` — scripts: dev=`node server.js` | start=`node server.js` · deps: axios@1.7.9, bcryptjs@2.4.3, cors@2.8.5, dotenv@16.4.7, express@4.21.2, jsonwebtoken@***, mongoose@8.12.1, multer@1.4.5-lts.1, mysql2@3.22.5, socket.io@4.8.1, xlsx@0.18.5
 
 ### API endpoints
+- **backend/routes/admin.routes.js**: GET /users · GET /pilots · POST /users · POST /pilots · POST /pilots/:id/trainings · PATCH /users/:id/cell · PATCH /users/:id/hierarchy · POST /users/bulk · GET /users/incomplete · PATCH /users/bulk-scope · POST /users/apply-cell-scope · PATCH /users/:id · DELETE /users/:id · GET /cells · POST /cells · PATCH /cells/:id · DELETE /cells/:id · GET /grids · POST /grids · PATCH /grids/:id/items · PATCH /grids/:id · DELETE /grids/:id · GET /stats · GET /item-stats · GET /cq-stats · GET /evaluations/cq · GET /evaluations/management · GET /notifications · POST /notifications · GET io · DELETE /notifications/:id · DELETE /evaluations/:id · GET /audit · GET /health · GET startedAt · GET socketClients · POST /ai/chat · GET /config · PATCH /config · GET /supervision · GET socketClients · GET /users/:id/password
+- **backend/routes/auth.routes.js**: POST /login · GET /ping · GET /me · PATCH /profile
 - **backend/routes/calls.routes.js**: GET /dates · GET / · GET /stream/:date/:filename
+- **backend/routes/coaching.routes.js**: GET /filter-options · POST / · GET io · GET /mine · GET / · PATCH /:id · DELETE /:id · GET /my-coachings · POST /:id/acknowledge · GET io
 - **backend/routes/cq.routes.js**: GET /pilots · GET /pilots/search · GET /stats
 - **backend/routes/grid.routes.js**: GET /my · GET /names · GET /pending · GET /my-proposals · POST /propose · POST /:id/approve · POST /:id/reject · GET /:id
+- **backend/routes/kpi.routes.js**: GET /summary · GET /dashboard · GET /breakdown · GET /cq-progress · GET /objectives-progress
 - **backend/routes/management.routes.js**: GET /evaluations · POST /scores/:id/contest · GET io
 - **backend/routes/notification.routes.js**: GET /mine · POST /:id/read · POST /read-all
 - **backend/routes/powerbi.routes.js**: GET / · POST / · PUT /:id · DELETE /:id
 - **backend/routes/referentials.routes.js**: GET /${path} · POST /${path} · PATCH /${path}/:id · DELETE /${path}/:id · GET /objectives · PUT /objectives · DELETE /objectives/:id · GET /targets · PUT /targets · DELETE /targets/:id · GET /settings · PUT /settings
 - **backend/routes/samples.routes.js**: GET / · GET /batches · POST / · PATCH /:id · POST /:id/start · DELETE /:id
+- **backend/routes/score.routes.js**: GET /check-eps · POST / · GET io · GET /evaluators · GET /stats · GET /mine · GET /me · GET / · GET /contested · GET /picking-calls · GET /picking-audio/:day/:file · GET /:id · PATCH /:id · GET io · POST /:id/contest · GET io · POST /:id/validate · GET io · DELETE /:id · POST /:id/arbitrate · GET io
+- **backend/routes/training.routes.js**: POST /upload · GET /admin · GET /history/me · GET /stats/global · GET / · POST / · GET io · GET /:id · PATCH /:id · DELETE /:id · POST /:id/start · POST /:id/attempt · GET /:id/results
 - **backend/routes/users.routes.js**: GET /evaluators
 - **backend/server.js**: GET /
 
@@ -26,7 +32,7 @@ _llm_extractor v3.0 · 2026-11-30 10:14 · 37 files · ~10,570 tokens_
 - pages: `/AdminDashboard` · `/AgentPerformance` · `/CQDashboard` · `/CallsPage` · `/Login` · `/ManagementDashboard` · `/PilotCoachingsPage` · `/PilotDashboard` · `/PilotEvaluations` · `/SupervisionDashboard` · `/TrainingPage` · `/admin/AdminAudit` · `/admin/AdminEvaluations` · `/admin/AdminHealth` · `/admin/CoachingView` · `/admin/ContractTree` · `/admin/DashboardView` · `/admin/GridBrowser` · `/admin/GridsView` · `/admin/NotificationsView` · `/admin/ObjectivesEditor` · `/admin/PowerBIView` · `/admin/QualitySettingsView` · `/admin/UsersStructuresView` · `/admin/components/Card` · `/admin/components/EditScoreModal` · `/admin/components/FiltersBar` · `/admin/components/Pager` · `/admin/components/ScoresTable` · `/admin/components/StatsCards` · `/admin/components/exportXlsx` · `/cq/CQCoaching` · `/cq/CQEvaluations` · `/cq/CQGrids` · `/cq/CQHome` · `/cq/CQProgressView` · `/cq/CQSettings` · `/cq/ObjectivesProgress` · `/formateur/PilotOnboardingPage` · `/kpi/DashboardIndicators` · `/kpi/KpiDashboard` · `/management/MgmtCoaching` · `/management/MgmtEvaluations` · `/management/MgmtHome` · `/shared/CalibrationsPage` · `/shared/ContestationsPage` · `/shared/EvaluationsList` · `/shared/NewEvaluationPage` · `/shared/PickingListPage` · `/shared/PickingPage` · `/shared/SamplesPage` · `/shared/TeamPage`
 
 ### Data models
-Activity, AppSetting, AuditLog, Cell, ClosureCode, Contract, EvaluationTarget, LoginEvent, Notification, PowerBIReport, Project, Sample
+Activity, AppSetting, AuditLog, Cell, ClosureCode, Coaching, Contract, EvaluationTarget, Grid, LoginEvent, Notification, PowerBIReport, Project, QualityObjective, Sample, Score, Training, User
 
 ## Structure
 ```
@@ -34,50 +40,31 @@ controlQuality/
   .github/workflows/ (1 files omitted)
   Frontend/
     src/
-      components/
-        ContextHelp.jsx [sig]
-        … +21 files omitted
-      hooks/
-        useRealtimeScores.js [sig]
+      components/ (22 files omitted)
+      hooks/ (1 files omitted)
       pages/ (48 files omitted)
       styles/ (3 files omitted)
       theme/ (1 files omitted)
-      toast/
-        ToastProvider.jsx [sig]
-        toast.css [omitted]
-        toastBus.js [omitted]
+      toast/ (3 files omitted)
       ui/ (4 files omitted)
-      utils/ (6 files omitted)
+      utils/ (9 files omitted)
       App.jsx [sig]
       main.jsx
       … +5 files omitted
     README.md
-    eslint.config.js
     index.html
-    vite.config.js
     Dockerfile [omitted]
+    eslint.config.js [omitted]
     package.json [omitted]
+    vite.config.js [omitted]
   backend/
-    config/
-      recordings.js [sig]
+    config/ (1 files omitted)
     controllers/
       gridController.js [sig]
-    middleware/
-      authMiddleware.js [sig]
-    models/
-      Activity.js
-      AppSetting.js
-      AuditLog.js
-      Cell.js
-      ClosureCode.js
-      Contract.js
-      EvaluationTarget.js
-      LoginEvent.js
-      Notification.js
-      PowerBIReport.js
-      Project.js
-      Sample.js
+    middleware/ (3 files omitted)
+    models/ (18 files omitted)
     routes/
+      auth.routes.js [sig]
       calls.routes.js [sig]
       cq.routes.js [sig]
       grid.routes.js [sig]
@@ -85,8 +72,9 @@ controlQuality/
       notification.routes.js [sig]
       powerbi.routes.js [sig]
       referentials.routes.js [sig]
-      samples.routes.js [sig]
+      training.routes.js [sig]
       users.routes.js [sig]
+      … +5 files omitted
     scripts/ (2 files omitted)
     src/
       components/ (7 files omitted)
@@ -97,14 +85,10 @@ controlQuality/
       api.js [omitted]
       index.css [omitted]
       socket.js [omitted]
-    tests/ (3 files omitted)
-    utils/ (9 files omitted)
+    tests/ (4 files omitted)
+    utils/ (11 files omitted)
     server.js [sig]
-    vite.config.js
-    .env.example [omitted]
-    Dockerfile [omitted]
-    createAdmin.js [omitted]
-    package.json [omitted]
+    … +5 files omitted
   … +6 files omitted
 ```
 
@@ -130,39 +114,6 @@ The React Compiler is not enabled on this template because of its impact on dev 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
 ```
 
-### Frontend/eslint.config.js
-```js
-import js from '@eslint/js'
-import globals from 'globals'
-import reactHooks from 'eslint-plugin-react-hooks'
-import reactRefresh from 'eslint-plugin-react-refresh'
-import { defineConfig, globalIgnores } from 'eslint/config'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{js,jsx}'],
-    extends: [
-      js.configs.recommended,
-      reactHooks.configs['recommended-latest'],
-      reactRefresh.configs.vite,
-    ],
-    languageOptions: {
-      ecmaVersion: 2020,
-      globals: globals.browser,
-      parserOptions: {
-        ecmaVersion: 'latest',
-        ecmaFeatures: { jsx: true },
-        sourceType: 'module',
-      },
-    },
-    rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
-    },
-  },
-])
-```
-
 ### Frontend/index.html
 ```html
 <!doctype html>
@@ -178,24 +129,6 @@ export default defineConfig([
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
-```
-
-### Frontend/vite.config.js
-```js
-import { defineConfig } from "vite";
-import react from "@vitejs/plugin-react";
-
-export default defineConfig({
-  plugins: [react()],
-  server: {
-    host: true,
-    port: 5173
-  },
-  preview: {
-    host: true,
-    port: 5173
-  }
-});
 ```
 
 ### Frontend/src/App.jsx · signatures only
@@ -274,86 +207,6 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <App />
   </React.StrictMode>,
 );
-```
-
-### Frontend/src/components/ContextHelp.jsx · signatures only
-```jsx
-import React, { useMemo } from "react";
-import "./contextHelp.css";
-
-const HELP = {
-  new_evaluation: {
-    title: "Créer / modifier une évaluation",
-    bullets: [
-      "Renseigne les informations, puis complète les critères.",
-      "La conformité est calculée en temps réel.",
-    ],
-    shortcuts: [
-      { k: "Ctrl + Entrée", v: "Créer / enregistrer" },
-      { k: "Échap", v: "Fermer un modal" },
-    ],
-  },
-  cq_evaluations: {
-    title: "Mes évaluations (CQ)",
-    bullets: [
-      "Utilise les filtres pour cibler la période et l’agent.",
-      "Traite les contestations via le filtre “Contestées”.",
-    ],
-    shortcuts: [
-      { k: "Ctrl + E", v: "Exporter Excel" },
-    ],
-  },
-  mgmt_evaluations: {
-    title: "Évaluations (Management)",
-    bullets: [
-      "Conteste une évaluation pour demander une réévaluation au CQ.",
-    ],
-    shortcuts: [
-      { k: "Ctrl + E", v: "Exporter Excel" },
-    ],
-  },
-  admin_audit: {
-    title: "Audit log (Admin)",
-    bullets: [
-      "Traçabilité des actions sensibles (contestation, réévaluation, suppression).",
-    ],
-    shortcuts: [
-      { k: "Ctrl + E", v: "Exporter" },
-    ],
-  },
-  admin_health: {
-    title: "Santé (Admin)",
-    bullets: [
-      "État API, MongoDB et Socket en temps réel.",
-    ],
-    shortcuts: [],
-  },
-};
-
-export default function ContextHelp({ pageKey }) { … }
-```
-
-### Frontend/src/hooks/useRealtimeScores.js · signatures only
-```js
-import { useEffect, useRef } from "react";
-import { getSocket } from "../socket.js";
-
-export default function useRealtimeScores(onRefresh, { enabled = true } = {}) { … }
-```
-
-### Frontend/src/toast/ToastProvider.jsx · signatures only
-```jsx
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
-import "./toast.css";
-import { setToastApi } from "./toastBus";
-
-const ToastContext = createContext(null);
-
-let idSeq = 1;
-
-export function ToastProvider({ children }) { … }
-
-export function useToast() { … }
 ```
 
 ### backend/server.js · signatures only
@@ -437,80 +290,6 @@ mongoose
 module.exports = app;
 ```
 
-### backend/vite.config.js
-```js
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-
-export default defineConfig({
-  plugins: [react()],
-})
-```
-
-### backend/config/recordings.js · signatures only
-```js
-const mysql = require("mysql2/promise");
-
-const RECORDINGS_MODE = (
-  process.env.RECORDINGS_MODE || "mysql"
-).toLowerCase();
-
-const RECORDINGS_BASE_URL = (
-  process.env.RECORDINGS_BASE_URL ||
-  "http://enreg.kyntus.fr:8085"
-).replace(/\/+$/, "");
-
-const RECORDINGS_HTTP_USER =
-  process.env.RECORDINGS_HTTP_USER || "";
-
-const RECORDINGS_HTTP_PASS =
-  process.env.RECORDINGS_HTTP_PASS || "";
-
-const AUDIO_BASE_PATH =
-  process.env.AUDIO_BASE_PATH ||
-  process.env.PICKING_AUDIO_DIR ||
-  "/app/audio_mails";
-
-const DB_HOST = process.env.DB_HOST || "10.10.10.55";
-const DB_PORT = Number(process.env.DB_PORT || 3306);
-const DB_NAME =
-  process.env.DB_NAME || "enregistrement_audio";
-const DB_USER = process.env.DB_USER || "kpi";
-const DB_PASSWORD = process.env.DB_PASSWORD || "";
-
-let mysqlPool = null;
-
-function isHttpMode() { … }
-
-function isLocalMode() { … }
-
-function isMysqlMode() { … }
-
-function httpAuth() { … }
-
-function getMysqlPool() { … }
-
-module.exports = {
-  RECORDINGS_MODE,
-  RECORDINGS_BASE_URL,
-  RECORDINGS_HTTP_USER,
-  RECORDINGS_HTTP_PASS,
-  AUDIO_BASE_PATH,
-
-  DB_HOST,
-  DB_PORT,
-  DB_NAME,
-  DB_USER,
-
-  isHttpMode,
-  isLocalMode,
-  isMysqlMode,
-
-  httpAuth,
-  getMysqlPool,
-};
-```
-
 ### backend/controllers/gridController.js · signatures only
 ```js
 const Grid = require("../models/gridModel");
@@ -540,289 +319,27 @@ module.exports = {
 };
 ```
 
-### backend/middleware/authMiddleware.js · signatures only
+### backend/routes/auth.routes.js · signatures only
 ```js
+const express = require("express");
+const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
-const User = require("../models/userModel");
+const User = require("../models/User");
+const auth = require("../middleware/auth");
+const LoginEvent = require("../models/LoginEvent");
 
-const protect = async (req, res, next) => { … };
+const router = express.Router();
+const JWT_SECRET = process.env.JWT_SECRET || process.env.SECRET;
 
-module.exports = { protect };
-```
+router.post("/login", async (req, res) => { … });
 
-### backend/models/Activity.js
-```js
-const mongoose = require("mongoose");
+router.get("/ping", auth, (req, res) => { … });
 
-const ActivitySchema = new mongoose.Schema(
-  {
-    name: { type: String, required: true, trim: true, maxlength: 120 },
-    contract: { type: String, required: true, trim: true, maxlength: 120 },
-    description: { type: String, default: "", maxlength: 500 },
-    active: { type: Boolean, default: true },
-  },
-  { timestamps: true }
-);
+router.get("/me", auth, async (req, res) => { … });
 
-ActivitySchema.index({ contract: 1, name: 1 }, { unique: true });
+router.patch("/profile", auth, async (req, res) => { … });
 
-module.exports = mongoose.model("Activity", ActivitySchema);
-```
-
-### backend/models/AppSetting.js
-```js
-const mongoose = require("mongoose");
-
-const AppSettingSchema = new mongoose.Schema(
-  {
-    key: { type: String, required: true, unique: true, trim: true },
-    value: { type: mongoose.Schema.Types.Mixed, default: null },
-    updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
-  },
-  { timestamps: true }
-);
-
-module.exports = mongoose.model("AppSetting", AppSettingSchema);
-```
-
-### backend/models/AuditLog.js
-```js
-const mongoose = require("mongoose");
-
-const AuditLogSchema = new mongoose.Schema(
-  {
-    action: { type: String, required: true, index: true },
-    actor: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },
-    actorRole: { type: String, default: "" },
-    targetType: { type: String, required: true, index: true },
-    targetId: { type: mongoose.Schema.Types.ObjectId, required: true, index: true },
-    metadata: { type: Object, default: {} },
-    ip: { type: String, default: "" },
-    userAgent: { type: String, default: "" },
-  },
-  { timestamps: true }
-);
-
-module.exports = mongoose.model("AuditLog", AuditLogSchema);
-```
-
-### backend/models/Cell.js
-```js
-const mongoose = require("mongoose");
-
-const CellSchema = new mongoose.Schema(
-  {
-    name: {
-      type: String,
-      required: true,
-      unique: true,
-      trim: true,
-    },
-    description: {
-      type: String,
-      default: "",
-    },
-    project: { type: String, default: "", trim: true },
-    contract: { type: String, default: "", trim: true },
-    activity: { type: String, default: "", trim: true },
-    active: {
-      type: Boolean,
-      default: true,
-    },
-  },
-  { timestamps: true }
-);
-
-module.exports = mongoose.model("Cell", CellSchema);
-```
-
-### backend/models/ClosureCode.js
-```js
-const mongoose = require("mongoose");
-
-const ClosureCodeSchema = new mongoose.Schema(
-  {
-    code: { type: String, required: true, trim: true, maxlength: 120 },
-    label: { type: String, default: "", trim: true, maxlength: 200 },
-    contract: { type: String, default: "", trim: true },
-    active: { type: Boolean, default: true },
-  },
-  { timestamps: true }
-);
-
-ClosureCodeSchema.index({ code: 1, contract: 1 }, { unique: true });
-
-module.exports = mongoose.model("ClosureCode", ClosureCodeSchema);
-```
-
-### backend/models/Contract.js
-```js
-const mongoose = require("mongoose");
-
-const ContractSchema = new mongoose.Schema(
-  {
-    name: { type: String, required: true, unique: true, trim: true, maxlength: 120 },
-    project: { type: String, default: "", trim: true, maxlength: 120 },
-    description: { type: String, default: "", maxlength: 500 },
-    active: { type: Boolean, default: true },
-  },
-  { timestamps: true }
-);
-
-module.exports = mongoose.model("Contract", ContractSchema);
-```
-
-### backend/models/EvaluationTarget.js
-```js
-const mongoose = require("mongoose");
-
-const EvaluationTargetSchema = new mongoose.Schema(
-  {
-    month: { type: String, required: true, match: /^\d{4}-\d{2}$/ },
-    cell: { type: String, default: "", trim: true },
-    project: { type: String, default: "", trim: true },
-    contract: { type: String, default: "", trim: true },
-    target: { type: Number, required: true, min: 0 },
-    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
-  },
-  { timestamps: true }
-);
-
-EvaluationTargetSchema.index({ month: 1, cell: 1, project: 1, contract: 1 }, { unique: true });
-
-module.exports = mongoose.model("EvaluationTarget", EvaluationTargetSchema);
-```
-
-### backend/models/LoginEvent.js
-```js
-const mongoose = require("mongoose");
-
-const LoginEventSchema = new mongoose.Schema(
-  {
-    user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-    role: { type: String, default: "" },
-    cell: { type: String, default: "" },
-    project: { type: String, default: "" },
-    contract: { type: String, default: "" },
-    at: { type: Date, default: Date.now },
-    ip: { type: String, default: "" },
-    userAgent: { type: String, default: "" },
-  },
-  { versionKey: false }
-);
-
-LoginEventSchema.index({ at: -1 });
-LoginEventSchema.index({ user: 1, at: -1 });
-
-module.exports = mongoose.model("LoginEvent", LoginEventSchema);
-```
-
-### backend/models/Notification.js
-```js
-const mongoose = require("mongoose");
-
-const NotificationSchema = new mongoose.Schema(
-  {
-    type: { type: String, enum: ["information", "notification", "alerte"], required: true },
-    title: { type: String, default: "" },
-    message: { type: String, required: true },
-
-    targetAll: { type: Boolean, default: false },
-    targetCells: { type: [String], default: [] },
-    targetUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
-
-    readBy: [{ type: mongoose.Schema.Types.ObjectId, ref: "User", default: [] }],
-
-    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
-
-    meta: { type: mongoose.Schema.Types.Mixed, default: {} },
-  },
-  { timestamps: true }
-);
-
-NotificationSchema.index({ targetAll: 1, createdAt: -1 });
-NotificationSchema.index({ targetUsers: 1, createdAt: -1 });
-
-module.exports = mongoose.model("Notification", NotificationSchema);
-```
-
-### backend/models/PowerBIReport.js
-```js
-const mongoose = require("mongoose");
-const schema = new mongoose.Schema({
-  title: { type: String, required: true, maxlength: 120 },
-  url: { type: String, required: true, maxlength: 6000 },
-  pageName: { type: String, default: "", maxlength: 200 },
-  createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
-}, { timestamps: true });
-module.exports = mongoose.model("PowerBIReport", schema);
-```
-
-### backend/models/Project.js
-```js
-const mongoose = require("mongoose");
-
-const ProjectSchema = new mongoose.Schema(
-  {
-    name: { type: String, required: true, unique: true, trim: true, maxlength: 120 },
-    contract: { type: String, default: "", trim: true, maxlength: 120, index: true },
-    description: { type: String, default: "", maxlength: 500 },
-    active: { type: Boolean, default: true },
-  },
-  { timestamps: true }
-);
-
-module.exports = mongoose.model("Project", ProjectSchema);
-```
-
-### backend/models/Sample.js
-```js
-const mongoose = require("mongoose");
-
-const SAMPLE_STATUSES = ["pending", "assigned", "in_progress", "standby", "done", "cancelled"];
-const STANDBY_REASONS = ["", "blocked", "waiting_info", "audio_missing", "other"];
-
-const SampleSchema = new mongoose.Schema(
-  {
-    batch: { type: String, default: "", trim: true, maxlength: 120 },
-
-    eps: { type: String, default: "", trim: true },
-    phone: { type: String, default: "" },
-    callDate: { type: Date, default: null },
-    callDirection: { type: String, enum: ["", "inbound", "outbound"], default: "" },
-    audioDay: { type: String, default: "" },
-    audioFile: { type: String, default: "" },
-    callRef: { type: String, default: "" },
-
-    pilot: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
-    gridId: { type: mongoose.Schema.Types.ObjectId, ref: "Grid", default: null },
-    assignedTo: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
-
-    cell: { type: String, default: "" },
-    project: { type: String, default: "" },
-    contract: { type: String, default: "" },
-
-    status: { type: String, enum: SAMPLE_STATUSES, default: "pending" },
-    standbyReason: { type: String, enum: STANDBY_REASONS, default: "" },
-    standbyComment: { type: String, default: "", maxlength: 1000 },
-    dueDate: { type: Date, default: null },
-
-    score: { type: mongoose.Schema.Types.ObjectId, ref: "Score", default: null },
-    startedAt: { type: Date, default: null },
-    doneAt: { type: Date, default: null },
-    createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
-  },
-  { timestamps: true }
-);
-
-SampleSchema.index({ status: 1, createdAt: -1 });
-SampleSchema.index({ assignedTo: 1, status: 1 });
-SampleSchema.index({ cell: 1, contract: 1 });
-
-const Sample = mongoose.model("Sample", SampleSchema);
-Sample.STATUSES = SAMPLE_STATUSES;
-Sample.STANDBY_REASONS = STANDBY_REASONS;
-module.exports = Sample;
+module.exports = router;
 ```
 
 ### backend/routes/calls.routes.js · signatures only
@@ -1078,63 +595,64 @@ router.put("/settings", permit("admin"), async (req, res) => { … });
 module.exports = router;
 ```
 
-### backend/routes/samples.routes.js · signatures only
+### backend/routes/training.routes.js · signatures only
 ```js
 const express = require("express");
-const mongoose = require("mongoose");
+const path = require("path");
+const multer = require("multer");
 const auth = require("../middleware/auth");
 const permit = require("../middleware/roles");
-const Sample = require("../models/Sample");
-const User = require("../models/User");
-const Cell = require("../models/Cell");
-const Grid = require("../models/Grid");
-const { dateRange } = require("../utils/dateRange");
-const { normalizeDirection } = require("../utils/evalTypes");
-const { getScope, sampleFilterForScope, isPilotInScope, matchesScopeFields, DENY } = require("../utils/scope");
-const { getSetting } = require("../utils/settings");
-const { logAudit } = require("../utils/audit");
-
+const Training = require("../models/Training");
+const Notification = require("../models/Notification");
 const router = express.Router();
 router.use(auth);
 
-const READERS = ["admin", "cq", "formateur", "management", "supervision", "superviseur", "cdp"];
-const WRITERS = ["admin", "cq", "formateur", "management", "cdp"];
-const isId = (v) => !!v && mongoose.Types.ObjectId.isValid(String(v));
-const str = (v, max = 200) => String(v === undefined || v === null ? "" : v).trim().slice(0, max);
-const csv = (v) => ( … );
-const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function parseDueDate(v) { … }
 
-function sampleInScope(scope, s) { … }
+function parseTimeLimit(v) { … }
+function uploadedPath(v) { … }
+const QUIZ_GRACE_MS = 60 * 1000;
 
-async function perimeterFor(pilotId, cellName) { … }
+const storage = multer.diskStorage({
+  destination: (req, file, cb) => { … },
+  filename: (req, file, cb) => { … },
+});
+const upload = multer({
+  storage,
+  limits: { fileSize: 500 * 1024 * 1024 },
+  fileFilter: (req, file, cb) => { … },
+});
 
-async function validAssignee(id) { … }
+function convertToPdf(filePath) { … }
 
-const populateSample = (q) =>
-  q.populate("pilot", "name cell")
-    .populate("assignedTo", "name role")
-    .populate("gridId", "name gridType usage")
-    .populate("score", "createdAt evaluator closureCode")
-    .populate("createdBy", "name");
+router.post("/upload", permit("admin", "formateur"), upload.single("file"), async (req, res) => { … });
 
-async function buildQuery(req, { withStatus = true } = {}) { … }
+router.get("/admin", permit("admin", "formateur"), async (req, res) => { … });
 
-router.get("/", permit(...READERS), async (req, res) => { … });
+router.get("/history/me", async (req, res) => { … });
 
-router.get("/batches", permit(...READERS), async (req, res) => { … });
+router.get("/stats/global", permit("admin", "formateur"), async (req, res) => { … });
 
-router.post("/", permit(...WRITERS), async (req, res) => { … });
+const { quizAttemptInfo: myAttemptInfo } = require("../utils/evalRules");
+const isTrainingManager = (req) => ["admin", "formateur"].includes(req.user.role);
 
-async function loadForWrite(req, res) { … }
+router.get("/", async (req, res) => { … });
 
-router.patch("/:id", permit(...WRITERS), async (req, res) => { … });
+router.post("/", permit("admin", "formateur"), async (req, res) => { … });
 
-router.post("/:id/start", permit(...WRITERS), async (req, res) => { … });
+router.get("/:id", async (req, res) => { … });
 
-router.delete("/:id", permit(...WRITERS), async (req, res) => { … });
+router.patch("/:id", permit("admin", "formateur"), async (req, res) => { … });
+
+router.delete("/:id", permit("admin"), async (req, res) => { … });
+
+router.post("/:id/start", async (req, res) => { … });
+
+router.post("/:id/attempt", async (req, res) => { … });
+
+router.get("/:id/results", permit("admin", "formateur"), async (req, res) => { … });
 
 module.exports = router;
-module.exports._test = { sampleInScope };
 ```
 
 ### backend/routes/users.routes.js · signatures only
@@ -1199,4 +717,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 );
 ```
 ## Not included
-- omitted (budget): 151 files — see `[omitted]` in Structure
+- omitted (budget): 190 files — see `[omitted]` in Structure
