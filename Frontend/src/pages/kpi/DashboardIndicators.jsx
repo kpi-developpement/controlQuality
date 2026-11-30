@@ -7,12 +7,9 @@ import { toneFor } from "../../components/KpiCard.jsx";
 import { HeroScore, CountTile, RateCard, DashSkeleton } from "./DashCards.jsx";
 import Ico from "../../ui/Ico.jsx";
 import "../../styles/dashboard.css";
-import KpiDashboard from "./KpiDashboard.jsx";
 import { exportToXlsx } from "../admin/components/exportXlsx.js";
 import { localDate } from "../../utils/period.mjs";
 
-// Rôles qui disposent aussi de la vue détaillée des indicateurs qualité (ventilations, quiz…)
-const DETAIL_ROLES = ["admin", "superviseur", "supervision"];
 const SCOPE_TEXT = {
   admin: "tous les contrats",
   cdp: "votre contrat",
@@ -61,7 +58,6 @@ export default function DashboardIndicators({ role, title = "Tableau de bord" })
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [tick, setTick] = useState(0);
-  const [showDetail, setShowDetail] = useState(false);
 
   const params = useMemo(() => scopeParams(filters), [filters]);
   const invalid = filters.period.mode === "custom" && filters.period.from && filters.period.to && filters.period.from > filters.period.to;
@@ -141,14 +137,6 @@ export default function DashboardIndicators({ role, title = "Tableau de bord" })
         </>
       )}
 
-      {DETAIL_ROLES.includes(role) && (
-        <div className="dash-section">
-          <button className="btn btn--ghost dash-detailbtn" type="button" onClick={() => setShowDetail((x) => !x)} aria-expanded={showDetail}>
-            <Ico n={showDetail ? "eyeOff" : "eye"} /> {showDetail ? "Masquer la vue détaillée" : "Vue détaillée (ventilations, quiz, utilisation)"}
-          </button>
-          {showDetail && <KpiDashboard />}
-        </div>
-      )}
     </div>
   );
 }

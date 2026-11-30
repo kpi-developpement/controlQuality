@@ -6,6 +6,7 @@ import './index.css';
 import './styles/luxe.css';
 import './styles/polish.css';
 import './styles/features.css';
+import './styles/sidebar.css';
 import api from './api.js';
 import { initRipple, attachNetworkProgress, initCardGlow } from './ui/motion.js';
 import { initPerf } from './ui/perf.js';

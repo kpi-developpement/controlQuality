@@ -1,0 +1,66 @@
+/* =====================================================================
+   Sidebar v7 — plus sobre et plus premium : indicateur actif glissant,
+   icônes en pastilles, titres de section discrets, carte utilisateur
+   ===================================================================== */
+.sidebar{width:264px;border-right:1px solid rgba(140,170,255,0.08);
+  box-shadow:1px 0 0 rgba(0,0,0,0.35),12px 0 40px -24px rgba(0,0,0,0.6)}
+/* Décor de fond : présent mais en retrait, pour que le menu reste lisible */
+.side-fx__aurora{opacity:0.38}
+.side-fx__floor{opacity:0.28}
+.side-fx__scan{opacity:0.5}
+.nav__label,.nav__title,.usercard__meta{text-shadow:none}
+
+/* ----- Marque ----- */
+.sidebar__top{padding:1.1rem 1rem 0.9rem;border-bottom:1px solid rgba(140,170,255,0.07)}
+.brand{gap:0.8rem}
+.brand__mark{width:42px;height:42px;border-radius:13px;position:relative;
+  background:linear-gradient(145deg,rgba(91,140,255,0.28),rgba(45,212,191,0.12));
+  box-shadow:0 0 0 1px rgba(160,190,255,0.22),0 10px 30px -8px rgba(47,107,255,0.85),inset 0 1px 0 rgba(255,255,255,0.22)}
+.brand__mark::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(120deg,transparent 30%,rgba(255,255,255,0.35) 50%,transparent 70%);background-size:250% 100%;background-position:150% 0;
+  transition:background-position 900ms var(--ease-out)}
+.brand:hover .brand__mark::after{background-position:-50% 0}
+.brand__name{font-size:1.12rem;letter-spacing:-0.035em}
+.brand__sub{color:rgba(170,195,255,0.55);letter-spacing:0.14em;font-size:0.62rem}
+
+/* ----- Navigation ----- */
+.nav{position:relative;padding:0.4rem 0.75rem 1rem}
+.nav__section{margin-top:1.05rem}
+.nav__section:first-of-type{margin-top:0.5rem}
+.nav__title{display:flex;align-items:center;gap:8px;font-size:0.6rem;letter-spacing:0.16em;color:rgba(160,185,255,0.45);padding:0.3rem 0.6rem 0.5rem}
+.nav__title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,rgba(140,170,255,0.16),transparent)}
+.nav__items{gap:3px;position:relative;z-index:1}
+.nav__item{padding:0.38rem 0.5rem;border-radius:12px;font-size:0.855rem;font-weight:550;color:rgba(214,224,255,0.66);
+  transition:color 200ms var(--ease-std),background-color 200ms var(--ease-std)}
+.nav__item::before{display:none}
+.nav__item:hover:not(.nav__item--active){background:rgba(255,255,255,0.045);box-shadow:none;color:#fff}
+/* L'élément actif n'a plus de fond propre : c'est l'indicateur qui glisse dessous */
+.nav__item--active,.nav__item--active:hover{background:transparent;border-color:transparent;box-shadow:none;color:#fff}
+.nav__item--active::after{display:none}
+.nav__item--active .nav__label{font-weight:700}
+.nav__icon{width:30px;height:30px;border-radius:9px;font-size:0.95rem;color:rgba(190,210,255,0.75);
+  background:rgba(255,255,255,0.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.05);
+  transition:transform 320ms var(--ease-out),background-color 200ms var(--ease-std),color 200ms var(--ease-std),box-shadow 200ms var(--ease-std)}
+.nav__item:hover .nav__icon{transform:scale(1.08);color:#fff}
+.nav__item:not(.nav__item--active):hover .nav__icon{background:rgba(91,140,255,0.16)}
+.nav__item--active .nav__icon{color:#fff;background:linear-gradient(140deg,#3b6ff5,#2dd4bf);
+  box-shadow:0 6px 18px -6px rgba(59,111,245,0.95),inset 0 1px 0 rgba(255,255,255,0.3)}
+.nav__item:active .nav__icon{transform:scale(0.94)}
+
+/* Indicateur glissant */
+.nav__glider{position:absolute;left:0;top:0;z-index:0;pointer-events:none;border-radius:12px;opacity:0;
+  background:linear-gradient(90deg,rgba(59,111,245,0.34),rgba(59,111,245,0.10) 70%,rgba(45,212,191,0.06));
+  box-shadow:inset 0 0 0 1px rgba(130,165,255,0.24),inset 0 1px 0 rgba(255,255,255,0.06),0 10px 28px -14px rgba(59,111,245,0.9);
+  transition:transform 420ms cubic-bezier(0.34,1.3,0.5,1),height 300ms var(--ease-out),width 300ms var(--ease-out),opacity 200ms;will-change:transform}
+.nav__glider::before{content:"";position:absolute;left:-0.75rem;top:22%;bottom:22%;width:3px;border-radius:0 4px 4px 0;
+  background:linear-gradient(180deg,#9dbcff,#2dd4bf);box-shadow:0 0 12px rgba(122,162,255,0.95)}
+.shell--collapsed .nav__glider::before{left:-0.75rem}
+
+/* ----- Bas : carte utilisateur ----- */
+.sidebar__bottom{padding:0.7rem;border-top:1px solid rgba(140,170,255,0.08);background:linear-gradient(180deg,rgba(3,7,22,0),rgba(3,7,22,0.85))}
+.usercard{padding:0.5rem;border-radius:14px;background:rgba(255,255,255,0.035);box-shadow:inset 0 0 0 1px rgba(255,255,255,0.06)}
+.usercard:hover{background:rgba(255,255,255,0.06)}
+.usercard__avatar::before{opacity:0.6}
+
+@media (prefers-reduced-motion: reduce){.nav__glider{transition:none}.nav__icon{transition:none}}
+html.perf-lite .nav__glider{transition-duration:160ms}

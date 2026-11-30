@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef, useEffect } from "react";
+import React, { useMemo, useState, useRef, useEffect, useLayoutEffect } from "react";
 import { FiMenu, FiSearch, FiLogOut, FiSettings, FiX, FiSend, FiMessageCircle } from "react-icons/fi";
 import ThemeToggle from "./ThemeToggle.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
@@ -240,6 +240,8 @@ export default function AppShell({ user, onLogout, navSections, children }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const searchRef = useRef(null);
   const contentRef = useRef(null);
+  const navRef = useRef(null);
+  const gliderRef = useRef(null);
 
   const role = user?.role || "";
 
@@ -255,6 +257,28 @@ export default function AppShell({ user, onLogout, navSections, children }) {
     }
     return null;
   }, [navSections]);
+
+  // Indicateur actif qui glisse d'un élément à l'autre (transform uniquement)
+  useLayoutEffect(() => {
+    const nav = navRef.current, g = gliderRef.current;
+    if (!nav || !g) return undefined;
+    const place = () => {
+      const el = nav.querySelector(".nav__item--active");
+      if (!el) { g.style.opacity = "0"; return; }
+      g.style.opacity = "1";
+      const nr = nav.getBoundingClientRect(), r = el.getBoundingClientRect();
+      g.style.height = `${el.offsetHeight}px`;
+      g.style.width = `${el.offsetWidth}px`;
+      g.style.transform = `translate3d(${r.left - nr.left + nav.scrollLeft}px,${r.top - nr.top + nav.scrollTop}px,0)`;
+    };
+    place();
+    const el = nav.querySelector(".nav__item--active");
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "nearest" });
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(place) : null;
+    ro?.observe(nav);
+    const t = setTimeout(place, 420); // après la transition de repli du menu
+    return () => { ro?.disconnect(); clearTimeout(t); };
+  }, [activeEntry?.key, collapsed, navSections]);
   const activeKey = activeEntry?.key || "";
 
   // Rejoue l'animation d'entrée à chaque changement de page, sans démonter la page
@@ -347,7 +371,8 @@ export default function AppShell({ user, onLogout, navSections, children }) {
           </div>
         </div>
 
-        <nav className="nav">
+        <nav className="nav" ref={navRef}>
+          <div ref={gliderRef} className="nav__glider" aria-hidden="true" />
           {(navSections || []).map((sec) => (
             <div key={sec.title} className="nav__section">
               <div className="nav__title">{sec.title}</div>
