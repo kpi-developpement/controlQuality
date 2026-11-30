@@ -1,11 +1,11 @@
 # Project: controlQuality
-_llm_extractor v3.0 · 2026-11-30 10:35 · 18 files · ~7,250 tokens_
+_llm_extractor v3.0 · 2026-11-30 12:19 · 18 files · ~7,259 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** React 18, Vite, Axios, Express, Mongoose, Socket.IO
-**Files:** jsx 102, js 82, css 12, md 4, dockerfile 3, bash 2, yaml 2, json 2, html 1
+**Files:** jsx 102, js 82, css 13, md 4, dockerfile 3, bash 2, yaml 2, json 2, html 1
 **Manifests:**
 - `Frontend/package.json` — scripts: dev=`vite --host 0.0.0.0` | build=`vite build` | lint=`eslint .` | preview=`vite preview --host 0.0.0.0 --port 5173` · deps: axios@1.7.9, docx@9.6.1, react@18.3.1, react-dom@18.3.1, react-icons@5.5.0, react-select@5.10.2, recharts@3.4.1, socket.io-client@4.7.5, xlsx@0.18.5 · devDeps: @eslint/js, @types/react, @types/react-dom, @vitejs/plugin-react, eslint, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, vite
 - `backend/package.json` — scripts: dev=`node server.js` | start=`node server.js` · deps: axios@1.7.9, bcryptjs@2.4.3, cors@2.8.5, dotenv@16.4.7, express@4.21.2, jsonwebtoken@***, mongoose@8.12.1, multer@1.4.5-lts.1, mysql2@3.22.5, socket.io@4.8.1, xlsx@0.18.5
@@ -43,7 +43,7 @@ controlQuality/
       components/ (22 files omitted)
       hooks/ (1 files omitted)
       pages/ (49 files omitted)
-      styles/ (4 files omitted)
+      styles/ (5 files omitted)
       theme/ (1 files omitted)
       toast/ (3 files omitted)
       ui/ (4 files omitted)
@@ -188,6 +188,7 @@ import './index.css';
 import './styles/luxe.css';
 import './styles/polish.css';
 import './styles/features.css';
+import './styles/sidebar.css';
 import api from './api.js';
 import { initRipple, attachNetworkProgress, initCardGlow } from './ui/motion.js';
 import { initPerf } from './ui/perf.js';
@@ -717,4 +718,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 );
 ```
 ## Not included
-- omitted (budget): 192 files — see `[omitted]` in Structure
+- omitted (budget): 193 files — see `[omitted]` in Structure
