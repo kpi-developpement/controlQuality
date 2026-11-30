@@ -4,7 +4,6 @@ import ThemeToggle from "./ThemeToggle.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
 import ProfileModal from "./ProfileModal.jsx";
 import LuxeBackground from "./LuxeBackground.jsx";
-import SidebarBackdrop from "./SidebarBackdrop.jsx";
 import { isLite, setPerfPref, onPerfChange } from "../ui/perf.js";
 import { FiZap } from "react-icons/fi";
 import api from "../api";
@@ -358,7 +357,6 @@ export default function AppShell({ user, onLogout, navSections, children }) {
     <div className={collapsed ? "shell shell--collapsed" : "shell"}>
       <LuxeBackground key={lite ? "bg-lite" : "bg-full"} />
       <aside className="sidebar">
-        <SidebarBackdrop key={lite ? "sb-lite" : "sb-full"} />
         <div className="sidebar__top">
           <div className="brand">
             <div className="brand__mark" aria-hidden="true">

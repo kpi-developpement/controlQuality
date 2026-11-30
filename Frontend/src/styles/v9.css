@@ -1,0 +1,157 @@
+/* =====================================================================
+   v9 — système visuel unifié (chargé en dernier)
+   Fond : dégradés + grille fines STATIQUES, seul le halo souris bouge (transform) → ~0 CPU.
+   Composants : topbar flottante, titres, cartes, boutons, champs, tableaux, badges,
+   modales, contrôles segmentés, cases à cocher — avec micro-interactions.
+   ===================================================================== */
+:root{
+  --v9-r-sm:10px;--v9-r:12px;--v9-r-lg:20px;
+  --v9-accent:#3b6ff5;--v9-accent-2:#14b8c4;
+  --v9-grad:linear-gradient(135deg,#3b6ff5 0%,#2f7de8 55%,#14b8c4 130%);
+  --v9-field:#f6f8fd;--v9-field-hover:#f0f4fc;
+  --v9-line:rgba(22,58,140,0.09);
+  --v9-head:rgba(22,58,140,0.035);
+  --v9-row-hover:rgba(59,111,245,0.055);
+  --v9-card-top:rgba(255,255,255,0.9);
+  --v9-shadow:0 1px 1px rgba(16,40,110,0.04),0 2px 6px -2px rgba(16,40,110,0.06),0 18px 40px -22px rgba(16,40,110,0.22);
+  --v9-shadow-hover:0 1px 1px rgba(16,40,110,0.05),0 6px 14px -6px rgba(16,40,110,0.10),0 28px 56px -26px rgba(36,86,230,0.35);
+  --v9-bg-1:rgba(59,111,245,0.16);--v9-bg-2:rgba(20,184,196,0.12);--v9-bg-3:rgba(124,92,255,0.08);
+  --v9-grid:rgba(36,86,230,0.07);
+}
+html.dark{
+  --v9-field:rgba(255,255,255,0.035);--v9-field-hover:rgba(255,255,255,0.055);
+  --v9-line:rgba(150,180,255,0.08);
+  --v9-head:rgba(150,180,255,0.04);
+  --v9-row-hover:rgba(91,140,255,0.07);
+  --v9-card-top:rgba(255,255,255,0.07);
+  --v9-shadow:0 1px 0 rgba(255,255,255,0.03) inset,0 20px 44px -24px rgba(0,0,0,0.8);
+  --v9-shadow-hover:0 1px 0 rgba(255,255,255,0.05) inset,0 28px 60px -26px rgba(40,90,255,0.45);
+  --v9-bg-1:rgba(59,111,245,0.20);--v9-bg-2:rgba(20,184,196,0.10);--v9-bg-3:rgba(124,92,255,0.10);
+  --v9-grid:rgba(140,170,255,0.06);
+}
+
+/* ===================== FOND ===================== */
+.luxe-bg__aura,.luxe-bg__halo,.luxe-bg__dust,.luxe-bg__grain,.luxe-bg__mesh,.luxe-bg__lines{display:none !important}
+.luxe-bg::before{content:"";position:absolute;inset:0;
+  background:
+    radial-gradient(60vw 50vh at 8% -8%,var(--v9-bg-1),transparent 70%),
+    radial-gradient(50vw 45vh at 105% 10%,var(--v9-bg-2),transparent 70%),
+    radial-gradient(45vw 45vh at 60% 115%,var(--v9-bg-3),transparent 70%)}
+.luxe-bg::after{content:"";position:absolute;inset:0;
+  background-image:linear-gradient(var(--v9-grid) 1px,transparent 1px),linear-gradient(90deg,var(--v9-grid) 1px,transparent 1px);
+  background-size:44px 44px;
+  -webkit-mask-image:radial-gradient(90vw 70vh at 50% 0%,#000 0%,rgba(0,0,0,0.5) 45%,transparent 80%);
+  mask-image:radial-gradient(90vw 70vh at 50% 0%,#000 0%,rgba(0,0,0,0.5) 45%,transparent 80%)}
+.luxe-bg__lens,.luxe-bg__spotc{z-index:1}
+
+/* ===================== TOPBAR flottante ===================== */
+.topbar{position:sticky;top:12px;margin:12px 16px 0;height:60px;border-radius:18px;padding:0 10px 0 12px;
+  background:color-mix(in srgb,var(--panel) 78%,transparent);border:1px solid var(--v9-line);
+  box-shadow:var(--v9-shadow)}
+.topbar .iconbtn{width:40px;height:40px;border-radius:12px;background:var(--v9-field);border-color:var(--v9-line);box-shadow:none}
+.topbar .iconbtn:hover{background:var(--panel);border-color:var(--primary-border);color:var(--primary);box-shadow:0 8px 18px -10px rgba(36,86,230,0.6)}
+.topbar__title{font-family:var(--font-display);font-size:1.02rem}
+.search{height:42px;border-radius:13px;background:var(--v9-field);border-color:var(--v9-line);max-width:560px;
+  transition:border-color 200ms,box-shadow 260ms,background-color 200ms,max-width 360ms var(--ease-out)}
+.search:focus-within{max-width:640px;background:var(--panel)}
+.content{padding:1.5rem 1.6rem 2.75rem}
+
+/* ===================== TITRES DE PAGE ===================== */
+.page-head{margin-bottom:4px}
+.page-title{font-family:var(--font-display);font-size:clamp(1.55rem,2.2vw,2.05rem) !important;font-weight:700;letter-spacing:-0.035em;line-height:1.12;
+  display:flex;align-items:center;gap:12px;
+  background:linear-gradient(100deg,var(--text) 35%,var(--primary) 110%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.page-title .ico,.page-title svg{-webkit-text-fill-color:initial;color:#fff;font-size:1.05rem;width:38px;height:38px;padding:9px;border-radius:12px;flex-shrink:0;
+  background:var(--v9-grad);box-shadow:0 10px 22px -10px rgba(59,111,245,0.9),inset 0 1px 0 rgba(255,255,255,0.3)}
+.page-head .page-title + div,.page-title + div{color:var(--muted);font-size:0.88rem;margin-top:6px}
+
+/* ===================== CARTES ===================== */
+.card{border-radius:var(--v9-r-lg);border-color:var(--v9-line);box-shadow:var(--v9-shadow);
+  transition:box-shadow 280ms var(--ease-std),border-color 280ms var(--ease-std),transform 280ms var(--ease-out)}
+.card:hover{box-shadow:var(--v9-shadow-hover)}
+/* filet lumineux en tête de carte */
+.card::after{content:"";position:absolute;left:20px;right:20px;top:0;height:1px;inset:auto 20px auto 20px;border-radius:0;opacity:1;pointer-events:none;
+  background:linear-gradient(90deg,transparent,var(--v9-card-top),transparent);-webkit-mask:none;mask:none;padding:0}
+.card:hover::after{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--primary) 70%,transparent),transparent);-webkit-mask:none;mask:none;padding:0;inset:auto 20px auto 20px;height:1px}
+.card > div:first-child > div:first-child[style*="font-weight"]{font-family:var(--font-display);letter-spacing:-0.02em}
+.filters-card{padding:16px 18px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
+
+/* ===================== BOUTONS ===================== */
+.btn,.btn-primary{height:40px;padding:0 16px;border-radius:var(--v9-r);background:var(--v9-grad);border:none;font-weight:650;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.28),0 1px 2px rgba(16,40,120,0.25),0 10px 22px -12px rgba(36,86,230,0.85);
+  transition:transform 160ms var(--ease-out),box-shadow 240ms var(--ease-std),filter 200ms}
+.btn::before,.btn-primary::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 30%,rgba(255,255,255,0.32) 50%,transparent 70%);transform:translateX(-110%);transition:transform 0ms}
+.btn:not(.btn--ghost):hover::before,.btn-primary:hover::before{transform:translateX(110%);transition:transform 700ms var(--ease-out)}
+.btn:hover,.btn-primary:hover{filter:none;transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,0.3),0 2px 4px rgba(16,40,120,0.2),0 16px 30px -12px rgba(36,86,230,0.9)}
+.btn:active,.btn-primary:active{transform:translateY(0) scale(0.965);transition-duration:70ms}
+.btn svg,.btn-outline svg,.btn-primary svg{transition:transform 260ms var(--ease-out)}
+.btn:hover svg,.btn-outline:hover svg,.btn-primary:hover svg{transform:translateX(1px) scale(1.08)}
+.btn--sm{height:32px;padding:0 12px;border-radius:var(--v9-r-sm);font-size:0.8rem}
+.btn--ghost,.btn-outline{height:40px;padding:0 15px;border-radius:var(--v9-r);border:1px solid var(--v9-line);
+  background:color-mix(in srgb,var(--panel) 85%,transparent);color:var(--text);font-weight:650;box-shadow:0 1px 2px rgba(16,40,110,0.05)}
+.btn--ghost.btn--sm,.btn-outline.btn--sm{height:32px;padding:0 12px;border-radius:var(--v9-r-sm)}
+.btn--ghost::before{display:none}
+.btn--ghost:hover,.btn-outline:hover{color:var(--primary);transform:translateY(-1px);box-shadow:0 10px 22px -14px rgba(36,86,230,0.7)}
+.btn--danger,.btn-danger{border-radius:var(--v9-r)}
+.btn-danger{height:36px;background:var(--danger-bg);border:1px solid color-mix(in srgb,var(--danger) 25%,transparent)}
+.btn:disabled,.btn-primary:disabled,.btn--ghost:disabled,.btn-outline:disabled{opacity:0.45;transform:none;box-shadow:none}
+.btn:disabled::before{display:none}
+
+/* ===================== CHAMPS ===================== */
+.input,.kselect.input{min-height:42px;border-radius:var(--v9-r);border:1px solid var(--v9-line);background:var(--v9-field);box-shadow:none;
+  padding:0.55rem 0.85rem;transition:border-color 180ms,box-shadow 240ms,background-color 180ms,transform 200ms var(--ease-out)}
+.input:hover,.kselect.input:hover{background:var(--v9-field-hover);border-color:color-mix(in srgb,var(--primary) 30%,var(--v9-line))}
+.input:focus,.kselect.input:focus,.kselect.input[aria-expanded="true"]{background:var(--panel);border-color:var(--primary);
+  box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 16%,transparent),0 8px 20px -12px rgba(36,86,230,0.55)}
+textarea.input{min-height:90px;line-height:1.5}
+.label{font-size:0.76rem;font-weight:650;color:var(--text-secondary);gap:7px}
+.label:focus-within{color:var(--primary)}
+input[type="checkbox"],input[type="radio"]{accent-color:var(--primary);width:16px;height:16px;cursor:pointer;vertical-align:-3px;transition:transform 160ms var(--ease-out)}
+input[type="checkbox"]:active,input[type="radio"]:active{transform:scale(0.88)}
+.kselect__menu{border-radius:14px;border:1px solid var(--v9-line);box-shadow:0 24px 50px -20px rgba(10,25,70,0.45);padding:6px}
+.kselect__opt{border-radius:9px}
+
+/* ===================== TABLEAUX ===================== */
+.data-table,.card table:not(.data-table){border-collapse:separate;border-spacing:0}
+.data-table thead th,.card table:not(.data-table) thead th{background:var(--v9-head);border-bottom:1px solid var(--v9-line);color:var(--muted);
+  font-size:0.68rem;font-weight:750;letter-spacing:0.09em;padding:12px 14px;backdrop-filter:none}
+.data-table thead th:first-child,.card table:not(.data-table) thead th:first-child{border-top-left-radius:12px}
+.data-table thead th:last-child,.card table:not(.data-table) thead th:last-child{border-top-right-radius:12px}
+.data-table tbody td,.card table:not(.data-table) tbody td{padding:13px 14px;border-bottom:1px solid var(--v9-line);transition:background-color 160ms}
+.data-table tbody tr:hover td,.card table:not(.data-table) tbody tr:hover td{background:var(--v9-row-hover)}
+.data-table tbody tr td:first-child{position:relative}
+.data-table tbody tr td:first-child::before{content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:0 3px 3px 0;
+  background:var(--v9-grad);transform:scaleY(0);transition:transform 220ms var(--ease-out)}
+.data-table tbody tr:hover td:first-child{box-shadow:none}
+.data-table tbody tr:hover td:first-child::before{transform:scaleY(1)}
+.data-table tbody tr:last-child td{border-bottom:none}
+
+/* ===================== BADGES ===================== */
+.badge{padding:3px 10px;border-radius:999px;font-weight:700;letter-spacing:0.01em;transition:transform 160ms var(--ease-out)}
+.badge:hover{transform:translateY(-1px)}
+
+/* ===================== MODALES ===================== */
+.modal-overlay{background:color-mix(in srgb,#050b1f 55%,transparent)}
+.modal{border-radius:22px;border-color:var(--v9-line);box-shadow:0 40px 90px -30px rgba(5,12,40,0.6);animation:v9ModalIn 300ms var(--ease-out) both}
+@keyframes v9ModalIn{from{opacity:0;transform:translateY(10px) scale(0.97)}}
+
+/* ===================== CONTRÔLE SEGMENTÉ / PAGINATION ===================== */
+.seg{padding:4px;border-radius:13px;background:var(--v9-field);border-color:var(--v9-line)}
+.seg__btn{border-radius:10px;transition:background-color 200ms,color 200ms,box-shadow 200ms,transform 160ms var(--ease-out)}
+.seg__btn:active{transform:scale(0.96)}
+.seg__btn.is-on{background:var(--v9-grad);color:#fff;box-shadow:0 8px 18px -10px rgba(36,86,230,0.9)}
+.pagination{padding:12px 4px 2px}
+
+/* ===================== DIVERS ===================== */
+.empty-state::before{background-color:color-mix(in srgb,var(--primary) 10%,transparent);border-radius:18px}
+::selection{background:color-mix(in srgb,var(--primary) 28%,transparent)}
+:focus-visible{outline-color:var(--primary)}
+
+/* Mode léger / mouvement réduit */
+html.perf-lite .luxe-bg::after{display:none}
+@media (prefers-reduced-motion: reduce){
+  .btn::before,.btn-primary::before{display:none}
+  .modal{animation:none}
+  .data-table tbody tr td:first-child::before{transition:none}
+}
