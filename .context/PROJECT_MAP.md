@@ -1,5 +1,5 @@
 # Project: controlQuality
-_llm_extractor v3.0 · 2026-11-30 09:10 · 37 files · ~10,432 tokens_
+_llm_extractor v3.0 · 2026-11-30 10:14 · 37 files · ~10,570 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
@@ -13,7 +13,7 @@ _llm_extractor v3.0 · 2026-11-30 09:10 · 37 files · ~10,432 tokens_
 ### API endpoints
 - **backend/routes/calls.routes.js**: GET /dates · GET / · GET /stream/:date/:filename
 - **backend/routes/cq.routes.js**: GET /pilots · GET /pilots/search · GET /stats
-- **backend/routes/grid.routes.js**: GET /my · GET /pending · GET /my-proposals · POST /propose · POST /:id/approve · POST /:id/reject · GET /:id
+- **backend/routes/grid.routes.js**: GET /my · GET /names · GET /pending · GET /my-proposals · POST /propose · POST /:id/approve · POST /:id/reject · GET /:id
 - **backend/routes/management.routes.js**: GET /evaluations · POST /scores/:id/contest · GET io
 - **backend/routes/notification.routes.js**: GET /mine · POST /:id/read · POST /read-all
 - **backend/routes/powerbi.routes.js**: GET / · POST / · PUT /:id · DELETE /:id
@@ -23,7 +23,7 @@ _llm_extractor v3.0 · 2026-11-30 09:10 · 37 files · ~10,432 tokens_
 - **backend/server.js**: GET /
 
 ### Front routes
-- pages: `/AdminDashboard` · `/AgentPerformance` · `/CQDashboard` · `/CallsPage` · `/Login` · `/ManagementDashboard` · `/PilotCoachingsPage` · `/PilotDashboard` · `/PilotEvaluations` · `/SupervisionDashboard` · `/TrainingPage` · `/admin/AdminAudit` · `/admin/AdminEvaluations` · `/admin/AdminHealth` · `/admin/CoachingView` · `/admin/DashboardView` · `/admin/GridBrowser` · `/admin/GridsView` · `/admin/NotificationsView` · `/admin/ObjectivesEditor` · `/admin/PowerBIView` · `/admin/QualitySettingsView` · `/admin/UsersStructuresView` · `/admin/components/Card` · `/admin/components/EditScoreModal` · `/admin/components/FiltersBar` · `/admin/components/Pager` · `/admin/components/ScoresTable` · `/admin/components/StatsCards` · `/admin/components/exportXlsx` · `/cq/CQCoaching` · `/cq/CQEvaluations` · `/cq/CQGrids` · `/cq/CQHome` · `/cq/CQProgressView` · `/cq/CQSettings` · `/cq/ObjectivesProgress` · `/formateur/PilotOnboardingPage` · `/kpi/DashboardIndicators` · `/kpi/KpiDashboard` · `/management/MgmtCoaching` · `/management/MgmtEvaluations` · `/management/MgmtHome` · `/shared/CalibrationsPage` · `/shared/ContestationsPage` · `/shared/EvaluationsList` · `/shared/NewEvaluationPage` · `/shared/PickingListPage` · `/shared/PickingPage` · `/shared/SamplesPage` · `/shared/TeamPage`
+- pages: `/AdminDashboard` · `/AgentPerformance` · `/CQDashboard` · `/CallsPage` · `/Login` · `/ManagementDashboard` · `/PilotCoachingsPage` · `/PilotDashboard` · `/PilotEvaluations` · `/SupervisionDashboard` · `/TrainingPage` · `/admin/AdminAudit` · `/admin/AdminEvaluations` · `/admin/AdminHealth` · `/admin/CoachingView` · `/admin/ContractTree` · `/admin/DashboardView` · `/admin/GridBrowser` · `/admin/GridsView` · `/admin/NotificationsView` · `/admin/ObjectivesEditor` · `/admin/PowerBIView` · `/admin/QualitySettingsView` · `/admin/UsersStructuresView` · `/admin/components/Card` · `/admin/components/EditScoreModal` · `/admin/components/FiltersBar` · `/admin/components/Pager` · `/admin/components/ScoresTable` · `/admin/components/StatsCards` · `/admin/components/exportXlsx` · `/cq/CQCoaching` · `/cq/CQEvaluations` · `/cq/CQGrids` · `/cq/CQHome` · `/cq/CQProgressView` · `/cq/CQSettings` · `/cq/ObjectivesProgress` · `/formateur/PilotOnboardingPage` · `/kpi/DashboardIndicators` · `/kpi/KpiDashboard` · `/management/MgmtCoaching` · `/management/MgmtEvaluations` · `/management/MgmtHome` · `/shared/CalibrationsPage` · `/shared/ContestationsPage` · `/shared/EvaluationsList` · `/shared/NewEvaluationPage` · `/shared/PickingListPage` · `/shared/PickingPage` · `/shared/SamplesPage` · `/shared/TeamPage`
 
 ### Data models
 Activity, AppSetting, AuditLog, Cell, ClosureCode, Contract, EvaluationTarget, LoginEvent, Notification, PowerBIReport, Project, Sample
@@ -765,6 +765,7 @@ const mongoose = require("mongoose");
 const ProjectSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, unique: true, trim: true, maxlength: 120 },
+    contract: { type: String, default: "", trim: true, maxlength: 120, index: true },
     description: { type: String, default: "", maxlength: 500 },
     active: { type: Boolean, default: true },
   },
@@ -911,6 +912,8 @@ const normalizeGridItems = (items) => { … };
 
 router.get("/my", auth, async (req, res) => { … });
 
+router.get("/names", auth, async (req, res) => { … });
+
 router.get("/pending", auth, permit("admin"), async (req, res) => { … });
 
 router.get("/my-proposals", auth, permit("cq", "formateur"), async (req, res) => { … });
@@ -1021,22 +1024,31 @@ router.param("id", (req, res, next, id) => { … });
 
 function handleError(res, err, fallback) { … }
 
-function crud(path, Model, { build, sort }) { … }
+function crud(path, Model, { build, sort, before, validate, after }) { … }
 
 function requireName(v) { … }
 
+async function requireContract(v) { … }
+
+let projectsBackfilled = null;
+function backfillProjectContracts() { … }
+
 crud("projects", Project, {
-  sort: { name: 1 },
+  sort: { contract: 1, name: 1 },
+  before: backfillProjectContracts,
+  validate: async (o, isNew) => { … },
   build: (b, isNew) => { … },
 });
 
 crud("contracts", Contract, {
   sort: { name: 1 },
+  after: async (doc, body) => { … },
   build: (b, isNew) => { … },
 });
 
 crud("activities", Activity, {
   sort: { contract: 1, name: 1 },
+  validate: async (o, isNew) => { … },
   build: (b, isNew) => { … },
 });
 
