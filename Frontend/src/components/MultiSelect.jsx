@@ -16,6 +16,8 @@ export default function MultiSelect({
 
   return (
     <Select
+      className="mselect"
+      classNamePrefix="mselect"
       isMulti={isMulti}
       isClearable={isClearable}
       isDisabled={isDisabled}
@@ -31,8 +33,8 @@ export default function MultiSelect({
       styles={{
         control: (base, state) => ({
           ...base,
-          minHeight: 40,
-          borderRadius: 10,
+          minHeight: 42,
+          borderRadius: 12,
           borderColor: state.isFocused ? "var(--primary)" : "var(--border-strong)",
           boxShadow: state.isFocused ? "var(--ring)" : "var(--shadow-xs)",
           transition: "border-color 200ms, box-shadow 200ms",

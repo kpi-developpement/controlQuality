@@ -1,3 +1,4 @@
+import AnimatedValue from "../../components/AnimatedValue.jsx";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import api from "../../api";
 import { exportToXlsx } from "./components/exportXlsx.js";
@@ -108,9 +109,9 @@ export default function CoachingView({ readOnly = false }) {
           { l: "Validés agent", v: kpis.ackDone, c: "var(--success)" },
           { l: "En attente validation", v: kpis.ackPending, c: "var(--warning)" },
         ].map((k) => (
-          <div key={k.l} className="card" style={{ padding: "10px 12px" }}>
-            <div style={{ fontSize: "0.68rem", fontWeight: 700, color: "var(--muted)", textTransform: "uppercase" }}>{k.l}</div>
-            <div style={{ fontSize: "1.3rem", fontWeight: 800, marginTop: 2, color: k.c }}>{k.v}</div>
+          <div key={k.l} className="card mini-stat" style={{ "--c": k.c }}>
+            <div className="mini-stat__label">{k.l}</div>
+            <div className="mini-stat__value"><AnimatedValue value={k.v ?? 0} /></div>
           </div>
         ))}
       </div>

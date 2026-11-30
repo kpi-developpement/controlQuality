@@ -70,9 +70,9 @@ html.dark{
   transition:box-shadow 280ms var(--ease-std),border-color 280ms var(--ease-std),transform 280ms var(--ease-out)}
 .card:hover{box-shadow:var(--v9-shadow-hover)}
 /* filet lumineux en tête de carte */
-.card::after{content:"";position:absolute;left:20px;right:20px;top:0;height:1px;inset:auto 20px auto 20px;border-radius:0;opacity:1;pointer-events:none;
+.card::after{content:"";position:absolute;left:20px;right:20px;top:0;height:1px;inset:0 20px auto 20px;border-radius:0;opacity:1;pointer-events:none;
   background:linear-gradient(90deg,transparent,var(--v9-card-top),transparent);-webkit-mask:none;mask:none;padding:0}
-.card:hover::after{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--primary) 70%,transparent),transparent);-webkit-mask:none;mask:none;padding:0;inset:auto 20px auto 20px;height:1px}
+.card:hover::after{background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--primary) 70%,transparent),transparent);-webkit-mask:none;mask:none;padding:0;inset:0 20px auto 20px;height:1px}
 .card > div:first-child > div:first-child[style*="font-weight"]{font-family:var(--font-display);letter-spacing:-0.02em}
 .filters-card{padding:16px 18px;background:color-mix(in srgb,var(--panel) 88%,transparent)}
 
@@ -155,3 +155,110 @@ html.perf-lite .luxe-bg::after{display:none}
   .modal{animation:none}
   .data-table tbody tr td:first-child::before{transition:none}
 }
+
+/* =====================================================================
+   v10 — plus de caractère : fond vivant (GPU), panneaux de filtres colorés,
+   titres affirmés, mini-statistiques, micro-interactions
+   ===================================================================== */
+/* ----- Fond : base teintée + aurore qui dérive lentement (transform seul, aucun CPU) ----- */
+.luxe-bg{background:#e8eef9}
+html.dark .luxe-bg{background:#050a18}
+.luxe-bg::before{inset:-25%;will-change:transform;
+  background:
+    radial-gradient(38% 34% at 20% 22%,rgba(59,111,245,0.26),transparent 70%),
+    radial-gradient(32% 30% at 82% 18%,rgba(20,184,196,0.20),transparent 70%),
+    radial-gradient(36% 32% at 70% 78%,rgba(124,92,255,0.16),transparent 70%),
+    radial-gradient(30% 28% at 18% 80%,rgba(14,165,233,0.14),transparent 70%);
+  animation:v10Aurora 46s ease-in-out infinite alternate}
+html.dark .luxe-bg::before{opacity:0.9}
+@keyframes v10Aurora{
+  0%{transform:translate3d(0,0,0) rotate(0deg) scale(1)}
+  50%{transform:translate3d(3%,-2%,0) rotate(6deg) scale(1.06)}
+  100%{transform:translate3d(-3%,2%,0) rotate(-4deg) scale(1.02)}}
+html.kcq-paused .luxe-bg::before{animation-play-state:paused}
+.luxe-bg::after{background-size:48px 48px}
+
+/* ----- Titres de page : texte plein + filet animé ----- */
+.page-title,.dash-head__title{background:none !important;-webkit-text-fill-color:currentColor !important;color:var(--text) !important;
+  position:relative;padding-bottom:12px;font-size:clamp(1.65rem,2.3vw,2.15rem) !important}
+.page-title::after,.dash-head__title::after{content:"";position:absolute;left:0;bottom:0;width:64px;height:4px;border-radius:4px;
+  background:linear-gradient(90deg,#3b6ff5,#14b8c4,#7c5cff,#3b6ff5);background-size:300% 100%;
+  transform-origin:left;animation:v10Bar 700ms var(--ease-out) 150ms both,v10BarFlow 6s linear 900ms infinite}
+.page-title:has(.ico)::after,.page-title:has(svg)::after{left:50px}
+@keyframes v10Bar{from{transform:scaleX(0)}}
+@keyframes v10BarFlow{to{background-position:-300% 0}}
+.page-title .ico,.page-title svg{transition:transform 400ms var(--ease-out)}
+.page-title:hover .ico,.page-title:hover svg{transform:rotate(-8deg) scale(1.06)}
+.page-head .page-title + div,.page-title + div,.dash-head__sub{color:var(--text-secondary);font-size:0.9rem;font-weight:500}
+
+/* ----- Panneaux de filtres : « console » colorée, champs clairs ----- */
+.filters-card{
+  --muted:rgba(214,226,255,0.72);
+  color:#eef3ff;border:1px solid rgba(120,160,255,0.35) !important;
+  background:
+    radial-gradient(120% 140% at 100% 0%,rgba(20,184,196,0.35),transparent 55%),
+    radial-gradient(90% 120% at 0% 100%,rgba(124,92,255,0.30),transparent 60%),
+    linear-gradient(120deg,#132a6b 0%,#1d46b4 55%,#1a6fb0 100%) !important;
+  box-shadow:0 24px 48px -26px rgba(29,70,180,0.75),inset 0 1px 0 rgba(255,255,255,0.18) !important}
+html.dark .filters-card{border-color:rgba(120,160,255,0.22) !important;
+  background:
+    radial-gradient(120% 140% at 100% 0%,rgba(20,184,196,0.18),transparent 55%),
+    radial-gradient(90% 120% at 0% 100%,rgba(124,92,255,0.18),transparent 60%),
+    linear-gradient(120deg,#0c1840 0%,#112b6e 60%,#0e3f63 100%) !important}
+/* trame fine sur le panneau */
+.filters-card::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:1 !important;
+  background-image:linear-gradient(rgba(255,255,255,0.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,0.06) 1px,transparent 1px) !important;
+  background-size:26px 26px !important;
+  -webkit-mask-image:linear-gradient(110deg,#000,transparent 70%);mask-image:linear-gradient(110deg,#000,transparent 70%)}
+.filters-card::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,0.55),transparent) !important}
+.filters-card > *{position:relative;z-index:1}
+.filters-card .label,.filters-card label{color:rgba(225,235,255,0.85) !important;font-size:0.7rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase}
+.filters-card .label:focus-within,.filters-card label:focus-within{color:#fff !important}
+.filters-card .input,.filters-card .kselect.input{--muted:#6a7894;background:rgba(255,255,255,0.96);border-color:rgba(255,255,255,0.5);color:#0a1630;
+  box-shadow:0 6px 16px -10px rgba(5,15,60,0.6);text-transform:none;letter-spacing:0;font-weight:500}
+.filters-card .input:hover,.filters-card .kselect.input:hover{background:#fff;border-color:#fff}
+.filters-card .input:focus,.filters-card .kselect.input[aria-expanded="true"]{background:#fff;border-color:#fff;
+  box-shadow:0 0 0 4px rgba(255,255,255,0.28),0 10px 22px -10px rgba(5,15,60,0.7)}
+html.dark .filters-card .input,html.dark .filters-card .kselect.input{--muted:#8a98b8;background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.14);color:#eef3ff}
+html.dark .filters-card .input:focus,html.dark .filters-card .kselect.input[aria-expanded="true"]{background:rgba(255,255,255,0.12)}
+.filters-card .input *,.filters-card .kselect *{text-transform:none}
+.filters-card .kselect__menu{--muted:#6a7894}
+html.dark .filters-card .kselect__menu{--muted:#8a98b8}
+.filters-card .btn--ghost,.filters-card .btn-outline{background:rgba(255,255,255,0.12);border-color:rgba(255,255,255,0.28);color:#fff;box-shadow:none;text-transform:none;letter-spacing:0}
+.filters-card .btn--ghost:hover,.filters-card .btn-outline:hover{background:rgba(255,255,255,0.22);color:#fff;border-color:rgba(255,255,255,0.5)}
+.filters-card input[type="checkbox"]{accent-color:#14b8c4}
+
+/* ----- Mini statistiques (compteurs colorés) ----- */
+.mini-stat{--c:var(--primary);padding:14px 16px !important;overflow:hidden;
+  background:linear-gradient(150deg,color-mix(in srgb,var(--c) 14%,transparent),transparent 60%),var(--panel) !important;
+  border-color:color-mix(in srgb,var(--c) 22%,var(--v9-line)) !important;transition:transform 240ms var(--ease-out),box-shadow 240ms}
+.mini-stat:hover{transform:translateY(-3px);box-shadow:0 18px 34px -20px color-mix(in srgb,var(--c) 70%,transparent) !important}
+.mini-stat::after{background:linear-gradient(90deg,transparent,var(--c),transparent) !important;height:2px !important;opacity:0.8}
+.mini-stat__label{display:flex;align-items:center;gap:7px;font-size:0.66rem;font-weight:750;letter-spacing:0.09em;text-transform:uppercase;color:var(--text-secondary)}
+.mini-stat__label::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px color-mix(in srgb,var(--c) 22%,transparent)}
+.mini-stat__value{font-family:var(--font-display);font-size:1.75rem;font-weight:700;letter-spacing:-0.04em;line-height:1.1;margin-top:6px;color:var(--c);font-variant-numeric:tabular-nums}
+
+/* ----- Tableaux : en-tête teinté ----- */
+.data-table thead th,.card table:not(.data-table) thead th{background:linear-gradient(180deg,color-mix(in srgb,var(--primary) 9%,var(--panel)),color-mix(in srgb,var(--primary) 4%,var(--panel)));color:color-mix(in srgb,var(--primary) 55%,var(--text-secondary))}
+.data-table tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--primary) 2%,transparent)}
+.data-table tbody tr:hover td{background:var(--v9-row-hover)}
+
+/* ----- Cartes : titres de carte affirmés ----- */
+.card > div:first-child > div:first-child[style*="font-weight"]{font-size:1rem !important}
+
+/* ----- Micro-interactions ----- */
+.input::placeholder{transition:opacity 200ms,transform 260ms var(--ease-out)}
+.input:focus::placeholder{opacity:0.45;transform:translateX(4px)}
+.badge{cursor:default}
+.iconbtn:active,.dash-iconbtn:active{transform:scale(0.9)}
+html.perf-lite .luxe-bg::before{animation:none}
+@media (prefers-reduced-motion: reduce){
+  .luxe-bg::before,.page-title::after,.dash-head__title::after{animation:none}
+  .mini-stat:hover{transform:none}
+}
+.filters-card .mselect{--muted:#6a7894;text-transform:none;letter-spacing:0;font-weight:500;color:var(--text)}
+html.dark .filters-card .mselect{--muted:#8a98b8}
+.filters-card .mselect__control{box-shadow:0 6px 16px -10px rgba(5,15,60,0.6) !important;border-color:rgba(255,255,255,0.5) !important}
+html.dark .filters-card .mselect__control{background:rgba(255,255,255,0.08) !important;border-color:rgba(255,255,255,0.14) !important}
+.mselect__control{transition:border-color 180ms,box-shadow 240ms,transform 200ms var(--ease-out) !important}
+.mselect__control--is-focused{transform:translateY(-1px)}
