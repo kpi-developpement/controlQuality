@@ -1,5 +1,5 @@
-# Project: projet_kcq_orange
-_llm_extractor v3.0 · 2026-11-30 10:06 · 37 files · ~10,446 tokens_
+# Project: controlQuality
+_llm_extractor v3.0 · 2026-11-30 09:10 · 37 files · ~10,432 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
@@ -30,7 +30,7 @@ Activity, AppSetting, AuditLog, Cell, ClosureCode, Contract, EvaluationTarget, L
 
 ## Structure
 ```
-projet_kcq_orange/
+controlQuality/
   .github/workflows/ (1 files omitted)
   Frontend/
     src/
@@ -1188,4 +1188,3 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 ```
 ## Not included
 - omitted (budget): 151 files — see `[omitted]` in Structure
-- secret files never included: 2 (.env, keys…)
