@@ -106,7 +106,28 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
         const r = await api.get(endpoint, { params: { ...params, page: p, limit: l } });
         return { items: r.data?.items || [], total: r.data?.total || 0 };
       }, { pageSize: 200 });
-      exportToXlsx(`Evaluations_${localDate()}.xlsx`, evalWorkbook(all || []));
+      const list = all || [];
+      const gridIdOf = (s) => String((s.gridId && typeof s.gridId === "object" ? s.gridId._id : s.gridId) || "");
+      let names = {};
+      const ids = [...new Set(list.map(gridIdOf).filter(Boolean))];
+      if (ids.length) {
+        try { names = (await api.get("/grids/names", { params: { ids: ids.join(",") } })).data || {}; } catch { names = {}; }
+      }
+      const gridNameOf = (s) => s.gridName || (s.gridId && typeof s.gridId === "object" ? s.gridId.name : "") || names[gridIdOf(s)] || "";
+      const wb = evalWorkbook(list);
+      const key = Object.keys(wb)[0];
+      // Colonne « Grille » insérée juste après le type d'évaluation.
+      wb[key] = (wb[key] || []).map((row, i) => {
+        const out = {};
+        let done = false;
+        for (const [k, v] of Object.entries(row)) {
+          out[k] = v;
+          if (k === "Type d'évaluation") { out.Grille = gridNameOf(list[i]); done = true; }
+        }
+        if (!done) out.Grille = gridNameOf(list[i]);
+        return out;
+      });
+      exportToXlsx(`Evaluations_${localDate()}.xlsx`, wb);
     } catch {
       setErr("Impossible d'exporter en Excel.");
     }

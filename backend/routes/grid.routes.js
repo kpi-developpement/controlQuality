@@ -66,6 +66,25 @@ router.get("/my", auth, async (req, res) => {
 });
 
 /**
+ * GET /grids/names?ids=a,b,c
+ * Noms des grilles (id → nom), y compris inactives/supprimées : sert aux exports.
+ */
+router.get("/names", auth, async (req, res) => {
+  try {
+    const ids = String(req.query.ids || "")
+      .split(",").map((x) => x.trim()).filter((x) => /^[a-f0-9]{24}$/i.test(x)).slice(0, 2000);
+    if (!ids.length) return res.json({});
+    const grids = await Grid.find({ _id: { $in: ids } }).select("name").lean();
+    const out = {};
+    grids.forEach((g) => { out[String(g._id)] = g.name || ""; });
+    return res.json(out);
+  } catch (err) {
+    console.error(err);
+    return res.status(500).json({ message: "Erreur lors du chargement des grilles." });
+  }
+});
+
+/**
  * GET /grids/pending
  * Grilles en attente de validation (créées par CQ).
  * Accessible par management et admin.

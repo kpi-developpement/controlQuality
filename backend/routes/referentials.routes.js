@@ -34,23 +34,29 @@ function handleError(res, err, fallback) {
 }
 
 /** CRUD générique pour un référentiel simple. */
-function crud(path, Model, { build, sort }) {
+function crud(path, Model, { build, sort, before, validate, after }) {
   router.get(`/${path}`, permit(...READERS), async (req, res) => {
     try {
+      if (before) await before();
       const q = req.query.active === "true" ? { active: { $ne: false } } : {};
       res.json(await Model.find(q).sort(sort).lean());
     } catch (e) { handleError(res, e, "Chargement impossible."); }
   });
   router.post(`/${path}`, permit("admin"), async (req, res) => {
     try {
-      const doc = await Model.create(build(req.body || {}, true));
+      const data = build(req.body || {}, true);
+      if (validate) await validate(data, true);
+      const doc = await Model.create(data);
       res.status(201).json(doc);
     } catch (e) { handleError(res, e, "Création impossible."); }
   });
   router.patch(`/${path}/:id`, permit("admin"), async (req, res) => {
     try {
-      const doc = await Model.findByIdAndUpdate(req.params.id, { $set: build(req.body || {}, false) }, { new: true, runValidators: true });
+      const data = build(req.body || {}, false);
+      if (validate) await validate(data, false);
+      const doc = await Model.findByIdAndUpdate(req.params.id, { $set: data }, { new: true, runValidators: true });
       if (!doc) return res.status(404).json({ message: "Élément introuvable." });
+      if (after) await after(doc, req.body || {});
       res.json(doc);
     } catch (e) { handleError(res, e, "Modification impossible."); }
   });
@@ -59,6 +65,7 @@ function crud(path, Model, { build, sort }) {
       // Suppression logique : les données historiques gardent la valeur texte
       const doc = await Model.findByIdAndUpdate(req.params.id, { $set: { active: false } }, { new: true });
       if (!doc) return res.status(404).json({ message: "Élément introuvable." });
+      if (after) await after(doc, { active: false });
       res.json({ ok: true, item: doc });
     } catch (e) { handleError(res, e, "Suppression impossible."); }
   });
@@ -70,11 +77,52 @@ function requireName(v) {
   return name;
 }
 
+/** Le contrat cité doit exister dans le référentiel (un projet / une activité n'existe pas sans contrat). */
+async function requireContract(v) {
+  const name = str(v, 120);
+  if (!name) throw Object.assign(new Error("Contrat obligatoire."), { status: 400 });
+  const c = await Contract.findOne({ name }).select("name").lean();
+  if (!c) throw Object.assign(new Error(`Contrat « ${name} » introuvable.`), { status: 400 });
+  return c.name;
+}
+
+/**
+ * Reprise des données existantes (idempotente, une fois par processus) : rattache chaque projet
+ * sans contrat au contrat qui le cite (ancien champ Contract.project) ou qui porte le même nom.
+ */
+let projectsBackfilled = null;
+function backfillProjectContracts() {
+  if (!projectsBackfilled) {
+    projectsBackfilled = (async () => {
+      const contracts = await Contract.find({}).select("name project").lean();
+      for (const c of contracts) {
+        const pname = str(c.project, 120);
+        if (!pname) continue;
+        const p = await Project.findOne({ name: pname }).select("contract").lean();
+        if (!p) await Project.create({ name: pname, contract: c.name }).catch(() => {});
+        else if (!p.contract) await Project.updateOne({ _id: p._id }, { $set: { contract: c.name } });
+      }
+      const byName = new Map(contracts.map((c) => [c.name.toLowerCase(), c.name]));
+      const orphans = await Project.find({ $or: [{ contract: "" }, { contract: { $exists: false } }] }).select("name").lean();
+      for (const p of orphans) {
+        const cn = byName.get(String(p.name || "").toLowerCase());
+        if (cn) await Project.updateOne({ _id: p._id }, { $set: { contract: cn } });
+      }
+    })().catch((e) => { projectsBackfilled = null; console.error("backfill projets/contrats", e); });
+  }
+  return projectsBackfilled;
+}
+
 crud("projects", Project, {
-  sort: { name: 1 },
+  sort: { contract: 1, name: 1 },
+  before: backfillProjectContracts,
+  validate: async (o, isNew) => {
+    if (isNew || o.contract !== undefined) o.contract = await requireContract(o.contract);
+  },
   build: (b, isNew) => {
     const o = {};
     if (isNew || b.name !== undefined) o.name = requireName(b.name);
+    if (isNew || b.contract !== undefined) o.contract = str(b.contract, 120);
     if (b.description !== undefined) o.description = str(b.description, 500);
     if (b.active !== undefined) o.active = !!b.active;
     return o;
@@ -83,6 +131,15 @@ crud("projects", Project, {
 
 crud("contracts", Contract, {
   sort: { name: 1 },
+  // Désactiver un contrat désactive aussi ses projets et activités
+  after: async (doc, body) => {
+    if (body && body.active === false && doc) {
+      await Promise.all([
+        Project.updateMany({ contract: doc.name }, { $set: { active: false } }),
+        Activity.updateMany({ contract: doc.name }, { $set: { active: false } }),
+      ]);
+    }
+  },
   build: (b, isNew) => {
     const o = {};
     if (isNew || b.name !== undefined) o.name = requireName(b.name);
@@ -95,6 +152,9 @@ crud("contracts", Contract, {
 
 crud("activities", Activity, {
   sort: { contract: 1, name: 1 },
+  validate: async (o, isNew) => {
+    if (isNew || o.contract !== undefined) o.contract = await requireContract(o.contract);
+  },
   build: (b, isNew) => {
     const o = {};
     if (isNew || b.name !== undefined) o.name = requireName(b.name);

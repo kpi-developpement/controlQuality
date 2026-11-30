@@ -14,6 +14,9 @@ import { isLite, isPaused } from "../ui/perf.js";
 export default function LuxeBackground({ variant = "app" }) {
   const ref = useRef(null);
   const canvasRef = useRef(null);
+  const spotRef = useRef(null);
+  const lensRef = useRef(null);
+  const lensDotsRef = useRef(null);
 
   useEffect(() => {
     const el = ref.current;
@@ -33,6 +36,7 @@ export default function LuxeBackground({ variant = "app" }) {
       dpr = Math.min(window.devicePixelRatio || 1, 1.5);
       canvas.width = W * dpr; canvas.height = H * dpr;
       canvas.style.width = `${W}px`; canvas.style.height = `${H}px`;
+      if (lensDotsRef.current) { lensDotsRef.current.style.width = `${W}px`; lensDotsRef.current.style.height = `${H}px`; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const count = Math.round(Math.min(45, Math.max(20, (W * H) / 34000)));
       particles = Array.from({ length: count }, () => ({
@@ -90,16 +94,27 @@ export default function LuxeBackground({ variant = "app" }) {
       }
     }
 
+    const SPOT_R = 560, LENS_R = 340;
+    function placeLens() {
+      if (spotRef.current) spotRef.current.style.transform = `translate3d(${(mx - SPOT_R).toFixed(1)}px,${(my - SPOT_R).toFixed(1)}px,0)`;
+      if (lensRef.current) lensRef.current.style.transform = `translate3d(${(mx - LENS_R).toFixed(1)}px,${(my - LENS_R).toFixed(1)}px,0)`;
+      if (lensDotsRef.current) lensDotsRef.current.style.transform = `translate3d(${(LENS_R - mx).toFixed(1)}px,${(LENS_R - my).toFixed(1)}px,0)`;
+    }
+
     let raf = 0, lastT = 0;
     function frame(t) {
       raf = requestAnimationFrame(frame);
       if (isPaused() || t - lastT < 33) return; // ~30 fps, rien si fenêtre inactive
       lastT = t;
-      mx += (tx - mx) * 0.08; my += (ty - my) * 0.08;
-      el.style.setProperty("--mx", `${mx.toFixed(1)}px`);
-      el.style.setProperty("--my", `${my.toFixed(1)}px`);
-      el.style.setProperty("--px", ((mx / W) * 2 - 1).toFixed(3));
-      el.style.setProperty("--py", ((my / H) * 2 - 1).toFixed(3));
+      const nx = mx + (tx - mx) * 0.08, ny = my + (ty - my) * 0.08;
+      // Halo et trame suivent la souris uniquement par transform (composité, aucun repaint plein écran) ;
+      // rien n'est réécrit quand le curseur est immobile.
+      if (Math.abs(nx - mx) > 0.25 || Math.abs(ny - my) > 0.25) {
+        mx = nx; my = ny;
+        placeLens();
+        el.style.setProperty("--px", ((mx / W) * 2 - 1).toFixed(3));
+        el.style.setProperty("--py", ((my / H) * 2 - 1).toFixed(3));
+      }
       draw();
     }
 
@@ -112,6 +127,8 @@ export default function LuxeBackground({ variant = "app" }) {
     const onLeave = () => { inside = false; el.classList.add("is-idle"); };
 
     resize();
+    tx = mx = W * 0.7; ty = my = H * 0.3;
+    placeLens();
     window.addEventListener("resize", resize);
     if (reduce || isLite()) { draw(); return () => window.removeEventListener("resize", resize); }
     window.addEventListener("pointermove", onMove, { passive: true });
@@ -132,8 +149,8 @@ export default function LuxeBackground({ variant = "app" }) {
       <div className="luxe-bg__aura luxe-bg__aura--1" />
       <div className="luxe-bg__aura luxe-bg__aura--2" />
       <div className="luxe-bg__aura luxe-bg__aura--3" />
-      <div className="luxe-bg__dots" />
-      <div className="luxe-bg__spot" />
+      <div ref={lensRef} className="luxe-bg__lens"><div ref={lensDotsRef} className="luxe-bg__lensdots" /></div>
+      <div ref={spotRef} className="luxe-bg__spotc" />
       <canvas ref={canvasRef} className="luxe-bg__dust" />
       <div className="luxe-bg__grain" />
     </div>

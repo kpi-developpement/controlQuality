@@ -1,6 +1,5 @@
 import React from "react";
 import PowerBIView from "./admin/PowerBIView.jsx";
-import DashboardView from "./admin/DashboardView.jsx";
 import CoachingView from "./admin/CoachingView.jsx";
 import UsersStructuresView from "./admin/UsersStructuresView.jsx";
 import GridsView from "./admin/GridsView.jsx";
@@ -49,6 +48,6 @@ export default function AdminDashboard({ controlledTab }) {
   if (tab === "training") return <TrainingPage />;
   if (tab === "settings") return <Frame icon="users" title="Utilisateurs & structures" subtitle="Collaborateurs, rôles, cellules et équipes."><UsersStructuresView /></Frame>;
   if (tab === "evaluations") return <Frame icon="clipboard" title="Évaluations" subtitle="Toutes les évaluations CQ et Management dans un seul tableau, avec filtres et exports."><EvaluationsList role="admin" embedded /></Frame>;
-  // Tableau de bord : indicateurs qualité intégrés (filtres, affichage selon le rôle) + cockpit
-  return <><DashboardIndicators role="admin" /><DashboardView /></>;
+  // Tableau de bord : indicateurs qualité intégrés (filtres, affichage selon le rôle)
+  return <DashboardIndicators role="admin" />;
 }

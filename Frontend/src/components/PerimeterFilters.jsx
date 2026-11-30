@@ -36,7 +36,7 @@ export default function PerimeterFilters({ value, onChange }) {
       <label className="label">Projet
         <Select className="input" value={value.project || ""} onChange={set("project")}>
           <option value="">Tous</option>
-          {projects.map((p) => <option key={p._id} value={p.name}>{p.name}</option>)}
+          {projects.filter((p) => !value.contract || !p.contract || p.contract === value.contract).map((p) => <option key={p._id} value={p.name}>{p.name}</option>)}
         </Select>
       </label>
     </>

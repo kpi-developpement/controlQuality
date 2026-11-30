@@ -150,3 +150,73 @@ html.perf-lite *{transition-duration:120ms !important}
 @media (min-width:1600px){.content{padding-left:2rem;padding-right:2rem}}
 @media (max-width:1100px){.page > [style*="grid-template-columns: 2fr 1fr 1fr"],.page > [style*="repeat(6, 1fr)"]{grid-template-columns:1fr 1fr !important}}
 .card [style*="display: flex"]:has(> .badge){flex-wrap:wrap;row-gap:6px}
+
+/* =====================================================================
+   PERFORMANCE v6 — FPS : tout ce qui bouge en boucle est composité (transform/opacity),
+   plus aucun flou recalculé ni repaint plein écran à chaque image.
+   ===================================================================== */
+/* Aurores : le dégradé radial est déjà doux → pas de filter:blur ; calque GPU dédié */
+.luxe-bg__aura{filter:none;will-change:transform;contain:strict}
+.luxe-bg__halo{will-change:transform;contain:strict}
+.side-fx__aurora{filter:none;will-change:transform;contain:strict}
+.luxe-bg__mesh,.luxe-bg__grain{contain:strict}
+/* Halo + trame qui suivent la souris : éléments de taille fixe déplacés par transform */
+.luxe-bg__spot,.luxe-bg__dots{display:none}
+.luxe-bg__spotc{position:absolute;left:0;top:0;width:1120px;height:1120px;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle closest-side,rgba(59,111,245,0.13),transparent 100%);will-change:transform;transition:opacity 600ms var(--ease-std)}
+html.dark .luxe-bg__spotc{background:radial-gradient(circle closest-side,rgba(91,140,255,0.12),transparent 100%)}
+.luxe-bg__lens{position:absolute;left:0;top:0;width:680px;height:680px;overflow:hidden;border-radius:50%;pointer-events:none;will-change:transform;
+  -webkit-mask-image:radial-gradient(circle closest-side,#000 0%,rgba(0,0,0,0.35) 60%,transparent 100%);
+  mask-image:radial-gradient(circle closest-side,#000 0%,rgba(0,0,0,0.35) 60%,transparent 100%);transition:opacity 600ms var(--ease-std)}
+.luxe-bg__lensdots{position:absolute;left:0;top:0;width:100vw;height:100vh;will-change:transform;
+  background-image:radial-gradient(var(--dots) 1px,transparent 1.2px);background-size:22px 22px;background-position:0 0}
+.luxe-bg.is-idle .luxe-bg__spotc,.luxe-bg.is-idle .luxe-bg__lens{opacity:0}
+html.perf-lite .luxe-bg__spotc,html.perf-lite .luxe-bg__lens{display:none}
+/* Sol de la sidebar : la grille défile par transform (plus de background-position animé) */
+.side-fx__floor{animation:none;background:none;overflow:hidden}
+.side-fx__floor::before{content:"";position:absolute;left:0;right:0;top:-34px;bottom:0;will-change:transform;
+  background-image:linear-gradient(rgba(91,140,255,0.38) 1px,transparent 1px),linear-gradient(90deg,rgba(91,140,255,0.38) 1px,transparent 1px);
+  background-size:34px 34px;animation:sfxFloorT 3.2s linear infinite}
+@keyframes sfxFloorT{to{transform:translateY(34px)}}
+html.kcq-paused .side-fx__floor::before{animation-play-state:paused}
+.side-fx__scan{will-change:transform}
+/* Longues listes défilantes : les lignes hors écran ne sont ni mises en page ni peintes */
+.cv-rows tbody tr{content-visibility:auto;contain-intrinsic-size:auto 44px}
+@media (prefers-reduced-motion: reduce){
+  .side-fx__floor::before,.luxe-bg__aura,.luxe-bg__halo,.side-fx__aurora,.side-fx__scan,.side-fx__edge{animation:none}
+}
+
+/* ===== Paramètres qualité : arbre Contrat → Projets / Activités ===== */
+.ctree__new{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) auto;gap:10px;align-items:end;margin-bottom:6px}
+.ctree__hint{font-size:0.8rem;color:var(--muted);margin-bottom:12px}
+.ctree{display:flex;flex-direction:column;gap:8px}
+.ctree__node{border:1px solid var(--border);border-radius:12px;background:color-mix(in srgb,var(--panel) 70%,transparent);transition:border-color 180ms var(--ease-std),background-color 180ms var(--ease-std)}
+.ctree__node.is-open{border-color:var(--primary-border)}
+.ctree__node.is-off{opacity:0.6}
+.ctree__row{display:flex;align-items:center;gap:10px;padding:8px 10px 8px 4px}
+.ctree__toggle{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:6px 8px;border-radius:8px}
+.ctree__toggle:hover{background:var(--chip)}
+.ctree__toggle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}
+.ctree__chev{display:inline-block;font-size:1.2rem;line-height:1;color:var(--muted);transition:transform 200ms var(--ease-std)}
+.ctree__node.is-open .ctree__chev{transform:rotate(90deg);color:var(--primary)}
+.ctree__title{font-weight:750;font-size:1rem;letter-spacing:-0.01em}
+.ctree__meta{font-size:0.78rem;color:var(--muted);margin-left:auto;font-variant-numeric:tabular-nums}
+.ctree__panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows 220ms var(--ease-std)}
+.ctree__node.is-open .ctree__panel{grid-template-rows:1fr}
+.ctree__inner{overflow:hidden;min-height:0}
+.ctree__cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:4px 12px 12px 34px;animation:ctreeIn 220ms var(--ease-std) both}
+@keyframes ctreeIn{from{opacity:0;transform:translateY(-4px)}}
+.ctree__col{border:1px solid var(--border);border-radius:10px;padding:10px;min-width:0}
+.ctree__colhead{font-size:0.72rem;font-weight:750;letter-spacing:0.06em;text-transform:uppercase;color:var(--text-secondary);margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.ctree__count{font-size:0.7rem;padding:0 7px;border-radius:999px;background:var(--primary-bg);color:var(--primary)}
+.ctree__items{list-style:none;margin:0 0 8px;padding:0}
+.ctree__items li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--border)}
+.ctree__items li:last-child{border-bottom:0}
+.ctree__items li.is-off .ctree__name{opacity:0.55;text-decoration:line-through}
+.ctree__name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.ctree__empty{color:var(--muted);font-size:0.82rem;padding:4px 0}
+.ctree__add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+.ctree__orphans{margin-top:14px;padding-top:12px;border-top:1px dashed var(--border)}
+.ctree__orphan{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,220px) auto;gap:8px;align-items:center;padding:4px 0}
+@media (max-width:760px){.ctree__new,.ctree__cols,.ctree__orphan{grid-template-columns:1fr}.ctree__cols{padding-left:12px}.ctree__meta{display:none}}
+@media (prefers-reduced-motion: reduce){.ctree__panel,.ctree__chev{transition:none}.ctree__cols{animation:none}}

@@ -1,10 +1,11 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { memo, useEffect, useMemo, useState } from "react";
 import api from "../../api";
 import Card from "./components/Card.jsx";
 import MultiSelect from "../../components/MultiSelect.jsx";
 import { VISIBILITY_SCOPES, EDIT_SCOPES, ROLE_LABELS, resetClosureCodesCache } from "../../utils/evalMeta.js";
 import Select from "../../ui/Select.jsx";
 import ObjectivesEditor from "./ObjectivesEditor.jsx";
+import ContractTree from "./ContractTree.jsx";
 
 const ROLE_OPTS = Object.entries(ROLE_LABELS).filter(([k]) => k !== "admin").map(([value, label]) => ({ value, label }));
 const SAMPLE_OPTS = [
@@ -14,7 +15,38 @@ const SAMPLE_OPTS = [
   { value: "standby", label: "Standby (bloqué / attente d'information)" },
 ];
 
-/** Référentiel simple (projets, contrats, codes de clôture). */
+/** Tableau des profils : mémoïsé pour que la saisie ailleurs sur la page ne le re-rende pas. */
+const UsersTable = memo(function UsersTable({ users, selected, setSelected }) {
+  const selSet = useMemo(() => new Set(selected), [selected]);
+  const allOn = users.length > 0 && users.every((u) => selSet.has(u._id));
+  return (
+    <div style={{ maxHeight: 360, overflow: "auto", border: "1px solid var(--border)", borderRadius: 10 }}>
+      <table className="data-table cv-rows">
+        <thead><tr>
+          <th><input type="checkbox" checked={allOn} onChange={(e) => setSelected(e.target.checked ? users.map((u) => u._id) : [])} /></th>
+          <th>Nom</th><th>Rôle</th><th>Cellule</th><th>Projet</th><th>Contrat</th><th>Consultation</th><th>Modification</th>
+        </tr></thead>
+        <tbody>
+          {users.map((u) => (
+            <tr key={u._id}>
+              <td><input type="checkbox" checked={selSet.has(u._id)} onChange={() => setSelected((cur) => (cur.includes(u._id) ? cur.filter((x) => x !== u._id) : [...cur, u._id]))} /></td>
+              <td style={{ fontWeight: 600 }}>{u.name}</td>
+              <td>{ROLE_LABELS[u.role] || u.role}</td>
+              <td>{u.cell || <span style={{ color: "var(--danger)" }}>—</span>}</td>
+              <td>{u.project || "—"}</td>
+              <td>{u.contract || "—"}</td>
+              <td style={{ fontSize: "0.8rem" }}>{VISIBILITY_SCOPES.find((o) => o.value === (u.visibilityScope || ""))?.label}</td>
+              <td style={{ fontSize: "0.8rem" }}>{EDIT_SCOPES.find((o) => o.value === (u.editScope || ""))?.label}</td>
+            </tr>
+          ))}
+          {users.length === 0 && <tr><td colSpan={8} style={{ color: "var(--muted)" }}>Aucun profil.</td></tr>}
+        </tbody>
+      </table>
+    </div>
+  );
+});
+
+/** Référentiel simple (codes de clôture). */
 function RefList({ title, path, fields, onChanged }) {
   const [items, setItems] = useState([]);
   const [form, setForm] = useState({});
@@ -92,6 +124,16 @@ export default function QualitySettingsView() {
     setTargets(Array.isArray(t.data) ? t.data : []);
   };
   useEffect(() => { loadAll(); }, []);
+  // Après un changement de référentiel : seuls projets et contrats sont rechargés (pas toute la page)
+  const loadRefs = async () => {
+    const [p, k] = await Promise.all([
+      api.get("/referentials/projects", { params: { active: "true" } }).catch(() => ({ data: [] })),
+      api.get("/referentials/contracts", { params: { active: "true" } }).catch(() => ({ data: [] })),
+    ]);
+    setProjects(Array.isArray(p.data) ? p.data : []);
+    setContracts(Array.isArray(k.data) ? k.data : []);
+  };
+  const projectsOf = (contract) => (contract && contract !== "__keep" ? projects.filter((p) => !p.contract || p.contract === contract) : projects);
 
   async function save(patch) {
     setSaving(true); setMsg("");
@@ -199,43 +241,17 @@ export default function QualitySettingsView() {
           {sel([{ value: "", label: "Tous les profils" }, { value: "cell", label: "Sans cellule" }, { value: "project", label: "Sans projet" }, { value: "contract", label: "Sans contrat" }], filter.missing, (v) => setFilter({ ...filter, missing: v }))}
         </div>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr)) auto", gap: 8, marginBottom: 10, alignItems: "center" }}>
-          {sel(nameOpts(projects, "Projet : vider"), bulk.project, (v) => setBulk({ ...bulk, project: v }), "Projet : inchangé")}
-          {sel(nameOpts(contracts, "Contrat : vider"), bulk.contract, (v) => setBulk({ ...bulk, contract: v }), "Contrat : inchangé")}
+          {sel(nameOpts(contracts, "Contrat : vider"), bulk.contract, (v) => setBulk({ ...bulk, contract: v, project: "__keep" }), "Contrat : inchangé")}
+          {sel(nameOpts(projectsOf(bulk.contract), "Projet : vider"), bulk.project, (v) => setBulk({ ...bulk, project: v }), "Projet : inchangé")}
           {sel(VISIBILITY_SCOPES.map((o) => ({ ...o, label: `Consultation : ${o.label}` })), bulk.visibilityScope, (v) => setBulk({ ...bulk, visibilityScope: v }), "Consultation : inchangé")}
           {sel(EDIT_SCOPES.map((o) => ({ ...o, label: `Modification : ${o.label}` })), bulk.editScope, (v) => setBulk({ ...bulk, editScope: v }), "Modification : inchangé")}
           <button className="btn btn--sm" type="button" onClick={applyBulk} disabled={!selected.length}>Appliquer à {selected.length}</button>
         </div>
         {msg && <div style={{ marginBottom: 8, color: "var(--success)", fontWeight: 600 }}>{msg}</div>}
-        <div style={{ maxHeight: 360, overflow: "auto", border: "1px solid var(--border)", borderRadius: 10 }}>
-          <table className="data-table">
-            <thead><tr>
-              <th><input type="checkbox" checked={filteredUsers.length > 0 && filteredUsers.every((u) => selected.includes(u._id))} onChange={(e) => setSelected(e.target.checked ? filteredUsers.map((u) => u._id) : [])} /></th>
-              <th>Nom</th><th>Rôle</th><th>Cellule</th><th>Projet</th><th>Contrat</th><th>Consultation</th><th>Modification</th>
-            </tr></thead>
-            <tbody>
-              {filteredUsers.map((u) => (
-                <tr key={u._id}>
-                  <td><input type="checkbox" checked={selected.includes(u._id)} onChange={() => setSelected((cur) => (cur.includes(u._id) ? cur.filter((x) => x !== u._id) : [...cur, u._id]))} /></td>
-                  <td style={{ fontWeight: 600 }}>{u.name}</td>
-                  <td>{ROLE_LABELS[u.role] || u.role}</td>
-                  <td>{u.cell || <span style={{ color: "var(--danger)" }}>—</span>}</td>
-                  <td>{u.project || "—"}</td>
-                  <td>{u.contract || "—"}</td>
-                  <td style={{ fontSize: "0.8rem" }}>{VISIBILITY_SCOPES.find((o) => o.value === (u.visibilityScope || ""))?.label}</td>
-                  <td style={{ fontSize: "0.8rem" }}>{EDIT_SCOPES.find((o) => o.value === (u.editScope || ""))?.label}</td>
-                </tr>
-              ))}
-              {filteredUsers.length === 0 && <tr><td colSpan={8} style={{ color: "var(--muted)" }}>Aucun profil.</td></tr>}
-            </tbody>
-          </table>
-        </div>
+        <UsersTable users={filteredUsers} selected={selected} setSelected={setSelected} />
       </Card>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "1rem", alignItems: "start" }}>
-        <RefList title="Projets" path="projects" fields={[{ key: "name", label: "Nom du projet" }, { key: "description", label: "Description" }]} onChanged={loadAll} />
-        <RefList title="Contrats" path="contracts" fields={[{ key: "name", label: "Contrat (ex. Orange)" }, { key: "project", label: "Projet" }]} onChanged={loadAll} />
-      </div>
-      <RefList title="Activités (par contrat)" path="activities" fields={[{ key: "name", label: "Activité (ex. Activité technique)" }, { key: "contract", label: "Contrat (ex. Bytel)" }]} onChanged={loadAll} />
+      <ContractTree onChanged={loadRefs} />
       <RefList title="Codes de clôture" path="closure-codes" fields={[{ key: "code", label: "Code" }, { key: "label", label: "Libellé" }, { key: "contract", label: "Contrat (vide = tous)" }]} onChanged={resetClosureCodesCache} />
 
       {d && settings && (
@@ -294,8 +310,8 @@ export default function QualitySettingsView() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(5, minmax(0,1fr)) auto", gap: 8, marginBottom: 10 }}>
           <input className="input" type="month" value={tForm.month} onChange={(e) => setTForm({ ...tForm, month: e.target.value })} />
           {sel([{ value: "", label: "Toutes cellules" }, ...cells.map((c) => ({ value: c.name, label: c.name }))], tForm.cell, (v) => setTForm({ ...tForm, cell: v }))}
-          {sel(nameOpts(contracts, "Tous contrats"), tForm.contract, (v) => setTForm({ ...tForm, contract: v }))}
-          {sel(nameOpts(projects, "Tous projets"), tForm.project, (v) => setTForm({ ...tForm, project: v }))}
+          {sel(nameOpts(contracts, "Tous contrats"), tForm.contract, (v) => setTForm({ ...tForm, contract: v, project: "" }))}
+          {sel(nameOpts(projectsOf(tForm.contract), "Tous projets"), tForm.project, (v) => setTForm({ ...tForm, project: v }))}
           <input className="input" type="number" min="0" placeholder="Objectif / agent" value={tForm.target} onChange={(e) => setTForm({ ...tForm, target: e.target.value })} />
           <button className="btn btn--sm" type="button" onClick={saveTarget} disabled={!tForm.month || tForm.target === ""}>Enregistrer</button>
         </div>
