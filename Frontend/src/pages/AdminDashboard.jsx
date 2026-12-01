@@ -15,6 +15,7 @@ import DashboardIndicators from "./kpi/DashboardIndicators.jsx";
 import CQProgressView from "./cq/CQProgressView.jsx";
 import QualitySettingsView from "./admin/QualitySettingsView.jsx";
 import Ico from "../ui/Ico.jsx";
+import NewEvaluationPage from "./shared/NewEvaluationPage.jsx";
 
 /** En-tête commun pour les vues admin qui n'en avaient pas. */
 function Frame({ icon, title, subtitle, children }) {
@@ -31,8 +32,9 @@ function Frame({ icon, title, subtitle, children }) {
   );
 }
 
-export default function AdminDashboard({ controlledTab }) {
+export default function AdminDashboard({ controlledTab, editScoreId = "" }) {
   const tab = controlledTab || "dashboard";
+  if (tab === "new") return <NewEvaluationPage key={editScoreId || "new"} title={editScoreId ? "Modifier l'évaluation" : "Nouvelle évaluation"} editScoreId={editScoreId} />;
   if (tab === "powerbi") return <PowerBIView />;
   // Contrat Orange
   if (tab === "calibrations") return <CalibrationsPage />;

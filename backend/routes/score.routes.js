@@ -255,7 +255,7 @@ router.get(
  */
 router.post(
   "/",
-  permit("cq", "management", "formateur", "superviseur", "referent"),
+  permit("cq", "management", "admin", "formateur", "superviseur", "referent"),
   async (req, res) => {
     try {
       const evaluatorId = req.user.id || req.user._id;

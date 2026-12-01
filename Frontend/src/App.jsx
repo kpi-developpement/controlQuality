@@ -117,6 +117,16 @@ function App() {
               onClick: () => setAdminTab("evaluations"),
             },
             {
+              key: "new",
+              label: "Nouvelle évaluation",
+              icon: <FiPlus />,
+              active: adminTab === "new",
+              onClick: () => {
+                setEditScoreId("");
+                setAdminTab("new");
+              },
+            },
+            {
               key: "coaching",
               label: "Coaching",
               icon: <FiHeadphones />,
@@ -186,7 +196,7 @@ function App() {
           {adminTab === "performance" ? <AgentPerformance role="admin" />
             : adminTab === "contestations" ? <ContestationsPage />
             : adminTab === "team" ? <TeamPage />
-            : <AdminDashboard controlledTab={adminTab} />}
+            : <AdminDashboard controlledTab={adminTab} editScoreId={editScoreId} />}
         </AppShell>
       );
     }

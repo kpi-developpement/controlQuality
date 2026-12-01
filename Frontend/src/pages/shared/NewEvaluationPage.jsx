@@ -216,7 +216,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
     const role = user?.role;
     if (!role) return;
 
-    const view = isCalibration ? "calibrations" : isSampleMode || isProcessPicking ? "samples" : ["management", "superviseur", "referent", "cdp"].includes(role) ? "form" : "list";
+    const view = isCalibration ? "calibrations" : isSampleMode || isProcessPicking ? "samples" : ["management", "superviseur", "referent", "cdp"].includes(role) ? "form" : role === "admin" ? "evaluations" : "list";
     window.dispatchEvent(
       new CustomEvent("kcq:navigate", {
         detail: { role, view },
