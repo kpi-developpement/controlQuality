@@ -824,9 +824,14 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
                       ? <span>{o.label} <span style={{ color: "var(--muted)", fontSize: "0.78rem" }}>· {o.cell}</span></span>
                       : o.label}
                     placeholder="Rechercher un agent…"
+                    classNamePrefix="mselect"
+                    menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+                    menuPlacement="auto"
+                    closeMenuOnScroll={(e) => !(e.target instanceof Element && e.target.closest(".mselect__menu-list"))}
                     styles={{
+                      menuPortal: (base) => ({ ...base, zIndex: 3000 }),
                       control: (base, state) => ({ ...base, minHeight: 42, borderRadius: 10, borderColor: state.isFocused ? "var(--primary)" : "var(--border-strong)", boxShadow: state.isFocused ? "var(--ring)" : "var(--shadow-xs)", background: "var(--panel)", fontSize: "0.875rem", transition: "border-color 200ms, box-shadow 200ms", "&:hover": { borderColor: state.isFocused ? "var(--primary)" : "rgba(59,111,245,0.4)" } }),
-                      menu: (base) => ({ ...base, zIndex: 50, borderRadius: 14, overflow: "hidden", background: "var(--panel)", border: "1px solid var(--border-strong)", boxShadow: "var(--shadow-lg)", animation: "popIn 200ms cubic-bezier(0.22,1,0.36,1)" }),
+                      menu: (base) => ({ ...base, zIndex: 3000, borderRadius: 14, overflow: "hidden", background: "var(--panel)", border: "1px solid var(--border-strong)", boxShadow: "var(--shadow-lg)", animation: "popIn 200ms cubic-bezier(0.22,1,0.36,1)" }),
                       menuList: (base) => ({ ...base, padding: 5 }),
                       option: (base, state) => ({ ...base, fontSize: "0.875rem", borderRadius: 9, padding: "8px 10px", cursor: "pointer", fontWeight: state.isSelected ? 650 : 500, color: state.isSelected ? "var(--primary)" : "var(--text)", background: state.isSelected ? "var(--primary-bg)" : state.isFocused ? "var(--chip)" : "transparent" }),
                       singleValue: (base) => ({ ...base, color: "var(--text)" }),

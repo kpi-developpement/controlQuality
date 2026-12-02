@@ -33,7 +33,7 @@ const { dateRange } = require("../utils/dateRange");
 const Sample = require("../models/Sample");
 const { getSetting } = require("../utils/settings");
 const { PRODUCTION_TYPES, normalizeType, normalizeDirection, parseTypes, typeClause } = require("../utils/evalTypes");
-const { getScope, pilotScopeClause, andClause, isPilotInScope } = require("../utils/scope");
+const { getScope, pilotScopeClause, andClause, isPilotInScope, perimeterUserIds } = require("../utils/scope");
 
 const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -53,14 +53,10 @@ async function applyOrangeFilters(q, query, req, { defaultTypes = null } = {}) {
   if (code) andClause(q, { closureCode: new RegExp(escapeRx(code), "i") });
   const dir = normalizeDirection(query.callDirection);
   if (dir) andClause(q, { callDirection: dir });
-  const perim = {};
   const csv = (x) => String(x || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 200);
-  if (query.project) perim.project = { $in: csv(query.project) };
-  if (query.contract) perim.contract = { $in: csv(query.contract) };
-  if (Object.keys(perim).length) {
-    const ids = await User.distinct("_id", perim);
-    andClause(q, { pilot: { $in: ids } });
-  }
+  // Contrat / projet / cellule : règle commune à toutes les pages (voir utils/scope.js)
+  const perimIds = await perimeterUserIds(query);
+  if (perimIds) andClause(q, { pilot: { $in: perimIds } });
   // Évaluateur par rôle (CQ, Superviseur, Référent, Management, Formateur…)
   const evalRoles = csv(query.evaluatorRole);
   if (evalRoles.length) {
@@ -105,11 +101,7 @@ function epsDuplicateQuery(eps, type, evaluatorId, excludeId) {
 async function applyPeriodAndCell(q, query) {
   const range = dateRange(query.dateFrom, query.dateTo);
   if (range) { delete q.$or; q.createdAt = range; }
-  if (query.cell) {
-    const cells = String(query.cell).split(",").map((s) => s.trim()).filter(Boolean);
-    const ids = await User.distinct("_id", { cell: { $in: cells } });
-    q.$and = [...(q.$and || []), { pilot: { $in: ids } }];
-  }
+  // La cellule est filtrée avec le contrat et le projet dans applyOrangeFilters.
 }
 
 // Picking de contrôle process : liste d'EPS dédoublonnée (5 minimum)
@@ -740,10 +732,6 @@ router.get(
 
       // Contrat Orange : périmètre + filtres additifs ; le calibrage est exclu des KPI
       // par défaut (aucune évaluation existante n'est de ce type : chiffres inchangés).
-      if (req.query.cell) {
-        const cellIds = await User.distinct("_id", { cell: String(req.query.cell) });
-        andClause(match, { pilot: { $in: cellIds } });
-      }
       await applyOrangeFilters(match, req.query, req, { defaultTypes: PRODUCTION_TYPES });
 
       // Compute percent with the same rules as evaluation scoring

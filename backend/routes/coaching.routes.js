@@ -9,7 +9,7 @@ const Coaching = require("../models/Coaching");
 const Score = require("../models/Score");
 const User = require("../models/User");
 const { dateRange } = require("../utils/dateRange");
-const { getScope, pilotScopeClause, andClause, userFilterForScope, isPilotInScope } = require("../utils/scope");
+const { getScope, pilotScopeClause, andClause, userFilterForScope, isPilotInScope, perimeterUserIds } = require("../utils/scope");
 
 const router = express.Router();
 router.use(auth);
@@ -61,10 +61,9 @@ async function applyCoachingFilters(q, query) {
   const ids = parseCsvList(query.pilotId);
   if (ids.length) q.pilot = { $in: ids.filter(isValidObjectId) };
   const clauses = [];
-  if (query.cell) {
-    const pilots = await User.find({ cell: String(query.cell) }).select("_id").lean();
-    clauses.push({ pilot: { $in: pilots.map((p) => p._id) } });
-  }
+  // Contrat / projet / cellule : règle commune à toutes les pages (utils/scope.js)
+  const perimIds = await perimeterUserIds(query);
+  if (perimIds) clauses.push({ pilot: { $in: perimIds } });
   const text = String(query.q || "").trim().slice(0, 150);
   if (text) {
     const rx = new RegExp(escapeRegex(text), "i");

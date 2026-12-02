@@ -113,6 +113,9 @@ export function initCardGlow() {
         if (document.documentElement.classList.contains("perf-lite")) return;
         const card = last.target.closest?.(".card");
         if (!card) return;
+        // Pas de halo sur les grandes cartes (tableaux, filtres) : chaque mouvement repeindrait tout le tableau
+        if (!card.__kcqNoGlow) card.__kcqNoGlow = card.classList.contains("filters-card") || !!card.querySelector("table");
+        if (card.__kcqNoGlow) return;
         const r = card.getBoundingClientRect();
         card.style.setProperty("--cx", `${last.clientX - r.left}px`);
         card.style.setProperty("--cy", `${last.clientY - r.top}px`);

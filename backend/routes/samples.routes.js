@@ -9,7 +9,7 @@ const Cell = require("../models/Cell");
 const Grid = require("../models/Grid");
 const { dateRange } = require("../utils/dateRange");
 const { normalizeDirection } = require("../utils/evalTypes");
-const { getScope, sampleFilterForScope, isPilotInScope, matchesScopeFields, DENY } = require("../utils/scope");
+const { getScope, sampleFilterForScope, isPilotInScope, matchesScopeFields, DENY, perimeterDocClause } = require("../utils/scope");
 const { getSetting } = require("../utils/settings");
 const { logAudit } = require("../utils/audit");
 
@@ -77,9 +77,9 @@ async function buildQuery(req, { withStatus = true } = {}) {
   if (isId(req.query.gridId)) and.push({ gridId: new mongoose.Types.ObjectId(String(req.query.gridId)) });
   const dir = normalizeDirection(req.query.callDirection);
   if (dir) and.push({ callDirection: dir });
-  if (req.query.cell) and.push({ cell: str(req.query.cell, 120) });
-  if (req.query.contract) and.push({ contract: str(req.query.contract, 120) });
-  if (req.query.project) and.push({ project: str(req.query.project, 120) });
+  // Contrat / projet / cellule : casse, accents et espaces ignorés (règle commune, utils/scope.js)
+  const perim = perimeterDocClause(req.query);
+  if (perim) and.push(perim);
   const text = str(req.query.q, 100);
   if (text) {
     const rx = new RegExp(escapeRx(text), "i");

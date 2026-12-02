@@ -414,20 +414,6 @@ export default function UsersStructuresView() {
     setEditCell(null);
   };
 
-  // ---------- UI helpers ----------
-  const th = {
-    textAlign: "left",
-    padding: "0.6rem",
-    fontSize: "0.82rem",
-    opacity: 0.85,
-    whiteSpace: "nowrap",
-  };
-  const td = {
-    padding: "0.55rem",
-    borderTop: "1px solid var(--border)",
-    verticalAlign: "top",
-  };
-
   // ---------- Écoutes (tables + export) ----------
   const listensCq = useMemo(() => {
     const rows = Array.isArray(cqEvals) ? cqEvals : [];
@@ -540,49 +526,54 @@ export default function UsersStructuresView() {
         }
       >
         <div style={{ overflowX: "auto" }}>
-          <table style={{ width: "100%", borderCollapse: "collapse" }}>
+          <table className="data-table users-table">
             <thead>
               <tr>
-                <th style={th}>Nom</th>
-                <th style={th}>Email</th>
-                <th style={th}>Rôle</th>
-                <th style={th}>Cellule</th>
-                <th style={th}>Projet</th>
-                <th style={th}>Contrat</th>
-                <th style={th}>Périmètre</th>
-                <th style={th}>Actif</th>
-                <th style={th}>Actions</th>
+                <th>Collaborateur</th>
+                <th>Rôle</th>
+                <th>Cellule</th>
+                <th>Projet</th>
+                <th>Contrat</th>
+                <th>État</th>
+                <th style={{ textAlign: "right" }}>Actions</th>
               </tr>
             </thead>
             <tbody>
               {pageRows.map((u) => (
-                <tr key={u._id}>
-                  <td style={td}>{safeStr(u.name)}</td>
-                  <td style={td}>{safeStr(u.email)}</td>
-                  <td style={td}>{ROLE_LABELS[u.role] || safeStr(u.role)}{u.referent && byIdName(u.referent) ? <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>Réf. {byIdName(u.referent)}</div> : null}{u.role === "referent" && u.superviseur && byIdName(u.superviseur) ? <div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>Sup. {byIdName(u.superviseur)}</div> : null}</td>
-                  <td style={td}>{safeStr(u.cell) || "-"}{Array.isArray(u.extraCells) && u.extraCells.length ? <span style={{ fontSize: "0.75rem", color: "var(--muted)" }}> (+{u.extraCells.join(", ")})</span> : null}</td>
-                  <td style={td}>{safeStr(u.project) || "-"}</td>
-                  <td style={td}>{safeStr(u.contract) || "-"}</td>
-                  <td style={td}><span style={{ fontSize: "0.8rem" }}>{scopeLabel(u)}{u.editScope === "none" ? " • lecture seule" : ""}</span></td>
-                  <td style={td}>{u.active === false ? "Non" : "Oui"}</td>
-                  <td style={{ ...td, display: "flex", gap: "0.5rem", flexWrap: "wrap" }}>
-                    <button className="btn-outline" onClick={() => setEditing({ ...u })}>
-                      Modifier
-                    </button>
-                    <button className="btn-outline" onClick={() => setPwd({ id: u._id, name: u.name, value: "", show: false, saved: "" })}>
-                      Mot de passe
-                    </button>
-                    <button className="btn-danger" onClick={() => setConfirmDel({ kind: "user", id: u._id, name: u.name })}>
-                      <Ico n="trash" /> Supprimer
-                    </button>
+                <tr key={u._id} className={u.active === false ? "is-inactive" : undefined}>
+                  <td>
+                    <div className="person">
+                      <span className="person__avatar" aria-hidden="true">{safeStr(u.name).split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase() || "?"}</span>
+                      <span className="person__text">
+                        <span className="person__name">{safeStr(u.name)}</span>
+                        <span className="person__sub">{safeStr(u.email)}</span>
+                      </span>
+                    </div>
+                  </td>
+                  <td>
+                    <span className="badge badge--primary">{ROLE_LABELS[u.role] || safeStr(u.role)}</span>
+                    {u.referent && byIdName(u.referent) ? <div className="cell-sub">Réf. {byIdName(u.referent)}</div> : null}
+                    {u.role === "referent" && u.superviseur && byIdName(u.superviseur) ? <div className="cell-sub">Sup. {byIdName(u.superviseur)}</div> : null}
+                    <div className="cell-sub" title="Périmètre de visibilité">{scopeLabel(u)}{u.editScope === "none" ? " · lecture seule" : ""}</div>
+                  </td>
+                  <td>{safeStr(u.cell) ? <span className="badge badge--muted">{safeStr(u.cell)}</span> : <span className="cell-sub">—</span>}{Array.isArray(u.extraCells) && u.extraCells.length ? <div className="cell-sub">+ {u.extraCells.join(", ")}</div> : null}</td>
+                  <td>{safeStr(u.project) || <span className="cell-sub">—</span>}</td>
+                  <td>{safeStr(u.contract) || <span className="cell-sub">—</span>}</td>
+                  <td>{u.active === false ? <span className="badge badge--muted">Inactif</span> : <span className="badge badge--success">Actif</span>}</td>
+                  <td>
+                    <div className="row-actions row-actions--end">
+                      <button className="btn btn--ghost btn--sm" type="button" onClick={() => setEditing({ ...u })}>Modifier</button>
+                      <button className="btn btn--ghost btn--sm" type="button" onClick={() => setPwd({ id: u._id, name: u.name, value: "", show: false, saved: "" })}>Mot de passe</button>
+                      <button className="btn-danger btn--sm row-actions__icon" type="button" onClick={() => setConfirmDel({ kind: "user", id: u._id, name: u.name })} aria-label={`Supprimer ${safeStr(u.name)}`} title="Supprimer">
+                        <Ico n="trash" />
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}
               {filtered.length === 0 && (
                 <tr>
-                  <td style={td} colSpan={9}>
-                    <span style={{ opacity: 0.8 }}>Aucun utilisateur</span>
-                  </td>
+                  <td colSpan={7} className="empty-state"><div className="empty-state__text">Aucun utilisateur pour cette recherche.</div></td>
                 </tr>
               )}
             </tbody>
@@ -799,7 +790,7 @@ export default function UsersStructuresView() {
             background: "rgba(0,0,0,0.55)",
             display: "grid",
             placeItems: "center",
-            zIndex: 50,
+            zIndex: 1000,
             padding: "1rem",
           }}
         >

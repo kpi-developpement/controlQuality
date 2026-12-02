@@ -236,7 +236,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
                     <td>{s.pilotValidated ? <span className="badge badge--success">Signée</span> : <span className="badge badge--muted">En attente</span>}</td>
                     <td>{s.contested ? <span className="badge badge--warning">Contestée</span> : <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>Non</span>}</td>
                     <td>
-                      <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
+                      <div className="row-actions">
                         <button className="btn btn--ghost btn--sm" type="button" onClick={() => setViewing(s)}>{isAdmin ? "Éditer" : "Voir"}</button>
                         {canModify(s) && <button className="btn btn--sm" type="button" onClick={() => openEdit(s)}>{isCq && s.contested ? "Réévaluer" : "Modifier"}</button>}
                         {canContest(s) && <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setContest(s); setContestComment(""); setContestErr(""); }}>Contester</button>}

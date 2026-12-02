@@ -9,6 +9,10 @@ import { EVALUATOR_ROLE_OPTIONS, initialScopeFilters } from "../utils/scopeFilte
  * Les listes se restreignent en cascade (contrat → projet → cellule → agent). Le serveur applique
  * de toute façon le périmètre autorisé du rôle.
  */
+const norm = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().toLowerCase();
+const sameName = (a, b) => norm(a) === norm(b);
+const inNames = (list, x) => (list || []).some((y) => sameName(y, x));
+
 export default function ScopeFilters({ value, onChange, hide = [], children }) {
   const [refs, setRefs] = useState({ cells: [], contracts: [], projects: [], pilots: [] });
   useEffect(() => {
@@ -31,24 +35,31 @@ export default function ScopeFilters({ value, onChange, hide = [], children }) {
     if (k !== "pilotId" && k !== "evaluatorRole") next.pilotId = (next.pilotId || []).filter((id) => pilotOk(refs.pilots.find((p) => String(p._id) === id), next));
     onChange(next);
   };
-  const cellDoc = (name) => refs.cells.find((c) => c.name === name);
+  // Même règle que le serveur (utils/scope.js) : casse, accents et espaces ignorés,
+  // projet / contrat hérités de la cellule puis du projet quand l'agent ne les porte pas.
+  const cellDoc = (name) => refs.cells.find((c) => sameName(c.name, name));
+  const projectContract = (name) => refs.projects.find((p) => sameName(p.name, name))?.contract || "";
   function cellOk(name, f) {
     const c = cellDoc(name);
-    if (f.contract?.length && c?.contract && !f.contract.includes(c.contract)) return false;
-    if (f.project?.length && c?.project && !f.project.includes(c.project)) return false;
+    const contract = c?.contract || projectContract(c?.project);
+    if (f.contract?.length && contract && !inNames(f.contract, contract)) return false;
+    if (f.project?.length && c?.project && !inNames(f.project, c.project)) return false;
     return true;
   }
   function pilotOk(p, f) {
     if (!p) return true;
-    if (f.contract?.length && p.contract && !f.contract.includes(p.contract)) return false;
-    if (f.project?.length && p.project && !f.project.includes(p.project)) return false;
-    if (f.cell?.length && !f.cell.includes(p.cell)) return false;
+    const c = cellDoc(p.cell);
+    const project = p.project || c?.project || "";
+    const contract = p.contract || c?.contract || projectContract(project);
+    if (f.contract?.length && contract && !inNames(f.contract, contract)) return false;
+    if (f.project?.length && project && !inNames(f.project, project)) return false;
+    if (f.cell?.length && !inNames(f.cell, p.cell)) return false;
     return true;
   }
 
   const contractOpts = useMemo(() => refs.contracts.map((c) => ({ value: c.name, label: c.name })), [refs.contracts]);
   const projectOpts = useMemo(() => refs.projects
-    .filter((p) => !v.contract?.length || !p.contract || v.contract.includes(p.contract))
+    .filter((p) => !v.contract?.length || !p.contract || inNames(v.contract, p.contract))
     .map((p) => ({ value: p.name, label: p.name })), [refs.projects, v.contract]);
   const cellOpts = refs.cells.filter((c) => cellOk(c.name, v)).map((c) => ({ value: c.name, label: c.name }));
   const pilotOpts = refs.pilots.filter((p) => pilotOk(p, v))

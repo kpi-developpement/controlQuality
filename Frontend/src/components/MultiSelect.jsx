@@ -18,6 +18,10 @@ export default function MultiSelect({
     <Select
       className="mselect"
       classNamePrefix="mselect"
+      // Menu rendu dans <body> : jamais masqué par une carte, un tableau ou un en-tête collant
+      menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+      menuPlacement="auto"
+      closeMenuOnScroll={(e) => !(e.target instanceof Element && e.target.closest(".mselect__menu-list, [class*='MenuList']"))}
       isMulti={isMulti}
       isClearable={isClearable}
       isDisabled={isDisabled}
@@ -95,9 +99,10 @@ export default function MultiSelect({
           padding: "0 8px",
           color: "var(--muted)",
         }),
+        menuPortal: (base) => ({ ...base, zIndex: 3000 }),
         menu: (base) => ({
           ...base,
-          zIndex: 50,
+          zIndex: 3000,
           borderRadius: 12,
           overflow: "hidden",
           background: "var(--panel)",

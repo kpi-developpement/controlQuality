@@ -262,3 +262,71 @@ html.dark .filters-card .mselect{--muted:#8a98b8}
 html.dark .filters-card .mselect__control{background:rgba(255,255,255,0.08) !important;border-color:rgba(255,255,255,0.14) !important}
 .mselect__control{transition:border-color 180ms,box-shadow 240ms,transform 200ms var(--ease-out) !important}
 .mselect__control--is-focused{transform:translateY(-1px)}
+
+/* =====================================================================
+   v11 — échelle de z-index unique, tableaux, FPS
+   ===================================================================== */
+/* ----- Échelle z-index : contenu < topbar < sidebar < modales < menus < toasts ----- */
+:root{--z-topbar:50;--z-sidebar:100;--z-modal:1000;--z-popover:3000;--z-toast:9999}
+.topbar{z-index:var(--z-topbar)}
+.sidebar{z-index:var(--z-sidebar)}
+.modal-overlay{z-index:var(--z-modal)}
+.kselect__menu,.cmd-menu{z-index:var(--z-popover) !important}
+.mselect__menu-portal{z-index:var(--z-popover) !important}
+/* Chaque carte isole ses z-index internes (en-têtes collants, info-bulles…) ;
+   la carte survolée ou active passe devant ses voisines (info-bulles qui débordent) */
+.card{isolation:isolate}
+.card:hover,.card:focus-within{z-index:3}
+.filters-card{z-index:4}
+
+/* ----- Menus react-select (rendus dans <body>) : même style que les autres menus ----- */
+.mselect__menu{border-radius:14px !important;border:1px solid var(--v9-line) !important;
+  box-shadow:0 24px 50px -20px rgba(10,25,70,0.45) !important;animation:kselectIn 200ms var(--ease-out)}
+.mselect__option{border-radius:9px;transition:background-color 120ms,padding-left 160ms}
+.mselect__option--is-focused{padding-left:14px !important}
+.mselect__control{text-transform:none;letter-spacing:0}
+
+/* ----- Tableaux ----- */
+.data-table{font-size:0.86rem}
+.data-table tbody td{color:var(--text);line-height:1.35}
+.data-table tbody tr{transition:none}
+.data-table tbody tr.is-inactive td{opacity:0.55}
+.data-table tbody tr.is-inactive:hover td{opacity:1}
+.cell-sub{display:block;font-size:0.74rem;color:var(--muted);margin-top:3px}
+.person{display:flex;align-items:center;gap:10px;min-width:0}
+.person__avatar{flex-shrink:0;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:0.74rem;font-weight:750;letter-spacing:0.02em;color:#fff;
+  background:var(--v9-grad);box-shadow:0 6px 14px -8px rgba(36,86,230,0.8),inset 0 1px 0 rgba(255,255,255,0.3)}
+.person__text{display:flex;flex-direction:column;min-width:0}
+.person__name{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.person__sub{font-size:0.75rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.row-actions{display:flex;gap:6px;flex-wrap:nowrap;align-items:center}
+.row-actions--end{justify-content:flex-end}
+.row-actions .btn--sm,.row-actions .btn-danger{height:30px;padding:0 11px;font-size:0.78rem;border-radius:9px;white-space:nowrap}
+.row-actions .btn-danger{display:inline-flex;align-items:center;gap:5px}
+.data-table tbody tr .row-actions .btn--ghost{opacity:0.9}
+.data-table tbody tr:hover .row-actions .btn--ghost{opacity:1;border-color:color-mix(in srgb,var(--primary) 30%,var(--v9-line))}
+/* Conteneur défilant des tableaux : ombre de bord quand ça déborde (indice de défilement) */
+.card:has(> table),.card:has(> .data-table),.card > div[style*="overflow"]:has(> table){scrollbar-width:thin}
+.pagination{align-items:center;gap:10px}
+.pagination .btn--ghost,.pagination .btn-outline{height:32px}
+
+/* ----- FPS ----- */
+/* Barre sous les titres : apparition seulement (le défilement infini forçait un rendu à chaque image) */
+.page-title::after,.dash-head__title::after{animation:v10Bar 700ms var(--ease-out) 150ms both !important}
+/* Topbar : plus de flou d'arrière-plan recalculé à chaque défilement */
+.topbar{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:color-mix(in srgb,var(--panel) 94%,transparent) !important}
+.modal-overlay{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:color-mix(in srgb,#050b1f 60%,transparent)}
+.kselect__menu{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:var(--panel) !important}
+/* Pas de halo souris sur les grandes cartes (tableaux, filtres) */
+.card:has(table)::before{background-image:none}
+.card:has(table):hover::after{background:linear-gradient(90deg,transparent,var(--v9-card-top),transparent)}
+/* Pastille « en direct » : pulsation en transform/opacity (plus de box-shadow animé) */
+.ico-dot{animation:none;position:relative}
+.ico-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;background:var(--success);opacity:0.35;animation:v11Ping 2s ease-out infinite}
+@keyframes v11Ping{from{transform:scale(0.6);opacity:0.45}to{transform:scale(1.6);opacity:0}}
+html.kcq-paused .ico-dot::after,html.perf-lite .ico-dot::after{animation:none;opacity:0}
+/* Aurore du fond : translation seule (moins de travail GPU qu'une rotation + mise à l'échelle) */
+@keyframes v10Aurora{0%{transform:translate3d(0,0,0)}50%{transform:translate3d(3%,-2%,0)}100%{transform:translate3d(-3%,2%,0)}}
+.row-actions .row-actions__icon{width:30px;padding:0;justify-content:center}
+.filters-card label:has(> input[type="checkbox"]),.filters-card label:has(> input[type="radio"]){text-transform:none !important;letter-spacing:0;font-size:0.84rem;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.person__sub{max-width:220px}

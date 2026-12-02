@@ -14,7 +14,7 @@ const EvaluationTarget = require("../models/EvaluationTarget");
 const QualityObjective = require("../models/QualityObjective");
 const Cell = require("../models/Cell");
 const { matchesScopeFields } = require("../utils/scope");
-const { getScope, userFilterForScope, sampleFilterForScope } = require("../utils/scope");
+const { getScope, userFilterForScope, sampleFilterForScope, perimeterUserFilter, perimeterDocClause } = require("../utils/scope");
 const { getSettings } = require("../utils/settings");
 const { PRODUCTION_TYPES, TYPE_LABELS, typeClause, typeOf } = require("../utils/evalTypes");
 const { computeCompliancePercent } = require("../utils/compliance");
@@ -54,9 +54,8 @@ function callRangeClause(from, to) {
 async function resolvePopulation(req) {
   const scope = await getScope(req);
   const base = {};
-  if (req.query.cell) base.cell = str(req.query.cell);
-  if (req.query.project) base.project = str(req.query.project);
-  if (req.query.contract) base.contract = str(req.query.contract);
+  const perim = await perimeterUserFilter(req.query);
+  if (perim) base.$and = [perim];
   const pilotIds = csvIds(req.query.pilotId);
   if (pilotIds.length) base._id = { $in: pilotIds };
   const sf = userFilterForScope(scope);
@@ -179,9 +178,8 @@ router.get("/summary", permit(...INDICATOR_READERS), async (req, res) => {
     const sf = sampleFilterForScope(pop.scope);
     const sAnd = [{ status: { $in: settings.sampleWaitingStatuses } }];
     if (sf) sAnd.push(sf);
-    if (req.query.cell) sAnd.push({ cell: str(req.query.cell) });
-    if (req.query.contract) sAnd.push({ contract: str(req.query.contract) });
-    if (req.query.project) sAnd.push({ project: str(req.query.project) });
+    const sPerim = perimeterDocClause(req.query);
+    if (sPerim) sAnd.push(sPerim);
     const waitingSamples = await Sample.aggregate([{ $match: { $and: sAnd } }, { $group: { _id: "$status", n: { $sum: 1 } } }]);
 
     // Indicateurs qualité avec les formules du client (liste des besoins, nov. 2026)
@@ -306,13 +304,9 @@ router.get("/dashboard", permit(...ALL_ROLES), async (req, res) => {
     // Population : périmètre du rôle + filtres contrat / projet / cellule / agent
     const base = {};
     if (!isAgent) {
-      const cells = csvStr(req.query.cell);
-      const contracts = csvStr(req.query.contract);
-      const projects = csvStr(req.query.project);
+      const perim = await perimeterUserFilter(req.query);
+      if (perim) base.$and = [perim];
       const pilotIds = csvIds(req.query.pilotId);
-      if (cells.length) base.cell = { $in: cells };
-      if (contracts.length) base.contract = { $in: contracts };
-      if (projects.length) base.project = { $in: projects };
       if (pilotIds.length) base._id = { $in: pilotIds };
     }
     const sf = userFilterForScope(scope);

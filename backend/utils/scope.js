@@ -193,6 +193,71 @@ async function pilotScopeClause(scope, field = "pilot") {
   return { [field]: { $in: ids } };
 }
 
+/* ------------------------------------------------------------------------------------------
+ * Filtres contrat / projet / cellule — UNE seule règle pour toutes les pages
+ * (évaluations, calibrages, picking, coaching, tableau de bord, échantillons).
+ *  - Rapprochement insensible à la casse, aux accents et aux espaces (« Tisseo », « tisseo ␠ »…).
+ *  - Cohérent avec la hiérarchie Contrat → Projet → Cellule → Agent :
+ *      cellule : la cellule de l'agent
+ *      projet  : le projet de l'agent, ou à défaut celui de sa cellule
+ *      contrat : le contrat de l'agent, ou à défaut celui de sa cellule ou de son projet (référentiel)
+ * ------------------------------------------------------------------------------------------ */
+function csvList(v) {
+  const arr = Array.isArray(v) ? v : String(v === undefined || v === null ? "" : v).split(",");
+  return [...new Set(arr.map((x) => String(x).trim()).filter(Boolean))].slice(0, 200);
+}
+// Une seule expression régulière (alternatives) : équivalent à $in + regex, plus simple à exécuter
+const anyOf = (vals) => new RegExp(vals.map((v) => `(?:${cellRegex(v).source})`).join("|"), "i");
+const EMPTY = { $in: ["", null] };
+
+/** Filtre Mongo sur les utilisateurs (null quand aucun filtre contrat / projet / cellule). */
+async function perimeterUserFilter(query = {}) {
+  const Cell = require("../models/Cell");
+  const Project = require("../models/Project");
+  const cells = csvList(query.cell);
+  const projects = csvList(query.project);
+  const contracts = csvList(query.contract);
+  const and = [];
+  if (cells.length) and.push({ cell: anyOf(cells) });
+  if (projects.length) {
+    const projCells = await Cell.distinct("name", { project: anyOf(projects) });
+    const or = [{ project: anyOf(projects) }];
+    if (projCells.length) or.push({ project: EMPTY, cell: anyOf(projCells) });
+    and.push({ $or: or });
+  }
+  if (contracts.length) {
+    const [cCells, cProjects] = await Promise.all([
+      Cell.distinct("name", { contract: anyOf(contracts) }),
+      Project.distinct("name", { contract: anyOf(contracts) }),
+    ]);
+    // cellules dont le projet appartient au contrat
+    const pCells = cProjects.length ? await Cell.distinct("name", { project: anyOf(cProjects), contract: EMPTY }) : [];
+    const or = [{ contract: anyOf(contracts) }];
+    const viaCells = [...new Set([...cCells, ...pCells])];
+    if (viaCells.length) or.push({ contract: EMPTY, cell: anyOf(viaCells) });
+    if (cProjects.length) or.push({ contract: EMPTY, project: anyOf(cProjects) });
+    and.push({ $or: or });
+  }
+  if (!and.length) return null;
+  return and.length === 1 ? and[0] : { $and: and };
+}
+
+/** Identifiants des agents correspondant aux filtres (null = pas de filtre). */
+async function perimeterUserIds(query = {}) {
+  const f = await perimeterUserFilter(query);
+  return f ? User.distinct("_id", f) : null;
+}
+
+/** Clause directe sur des documents qui portent eux-mêmes cell / project / contract (échantillons…). */
+function perimeterDocClause(query = {}) {
+  const and = [];
+  for (const k of ["cell", "project", "contract"]) {
+    const vals = csvList(query[k]);
+    if (vals.length) and.push({ [k]: anyOf(vals) });
+  }
+  return and.length ? { $and: and } : null;
+}
+
 /** Ajoute une clause dans q.$and sans écraser l'existant. */
 function andClause(q, clause) {
   if (!clause) return q;
@@ -209,4 +274,4 @@ async function isPilotInScope(scope, pilotId) {
   return !!found;
 }
 
-module.exports = { ROLE_DEFAULT, LEGACY_DEFAULT, DENY, computeScope, userFilterForScope, matchesScopeFields, sampleFilterForScope, getScope, visibleUserIds, pilotScopeClause, andClause, isPilotInScope };
+module.exports = { csvList, perimeterUserFilter, perimeterUserIds, perimeterDocClause, ROLE_DEFAULT, LEGACY_DEFAULT, DENY, computeScope, userFilterForScope, matchesScopeFields, sampleFilterForScope, getScope, visibleUserIds, pilotScopeClause, andClause, isPilotInScope };
