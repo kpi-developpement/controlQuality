@@ -194,6 +194,13 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
   const [primeMonth, setPrimeMonth] = useState("");
   // Date de l'appel : obligatoire et différente du jour J ; date d'évaluation = toujours aujourd'hui
   const [callDate, setCallDate] = useState("");
+  // Heure de l'appel (HH:MM) — besoins V3
+  const [callTime, setCallTime] = useState("");
+  // Mise en page : bloc « Informations » réductible, bloc « Résumé » masquable (préférences mémorisées)
+  const [infoOpen, setInfoOpen] = useState(() => { try { return localStorage.getItem("kcq:nep:info") !== "closed"; } catch { return true; } });
+  const [showSummary, setShowSummary] = useState(() => { try { return localStorage.getItem("kcq:nep:summary") !== "hidden"; } catch { return true; } });
+  useEffect(() => { try { localStorage.setItem("kcq:nep:info", infoOpen ? "open" : "closed"); } catch { /* ignore */ } }, [infoOpen]);
+  useEffect(() => { try { localStorage.setItem("kcq:nep:summary", showSummary ? "shown" : "hidden"); } catch { /* ignore */ } }, [showSummary]);
   const [interactionDate, setInteractionDate] = useState(isoDate(new Date()));
   const today = isoDate(new Date());
   const [pickingPrime, setPickingPrime] = useState(false);
@@ -289,8 +296,10 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
     if (effectivePickingCall.eps) setEps(String(effectivePickingCall.eps));
 
     if (effectivePickingCall.callDate) {
-      const d = isoDate(new Date(effectivePickingCall.callDate));
+      const cd = new Date(effectivePickingCall.callDate);
+      const d = isoDate(cd);
       setCallDate(d);
+      if (!Number.isNaN(cd.getTime()) && (cd.getHours() || cd.getMinutes())) setCallTime(`${String(cd.getHours()).padStart(2, "0")}:${String(cd.getMinutes()).padStart(2, "0")}`);
       setInteractionDate(isoDate(new Date()));
     }
 
@@ -348,6 +357,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
       if (d.gridId) setGridId(String(d.gridId));
       if (d.eps) setEps(String(d.eps));
       if (d.callDate) setCallDate(String(d.callDate));
+      if (d.callTime) setCallTime(String(d.callTime));
       if (d.primeMonth) setPrimeMonth(String(d.primeMonth));
       if (d.callDuration) setCallDuration(String(d.callDuration));
       if (d.comment) setComment(String(d.comment));
@@ -360,9 +370,9 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
   useEffect(() => {
     if (editScoreId || effectiveIsPicking || mode !== "standard") return;
     try {
-      localStorage.setItem(draftKey, JSON.stringify({ pilotId, gridId, eps, callDate, primeMonth, callDuration, comment, pickingPrime, statusByKey, updatedAt: Date.now() }));
+      localStorage.setItem(draftKey, JSON.stringify({ pilotId, gridId, eps, callDate, callTime, primeMonth, callDuration, comment, pickingPrime, statusByKey, updatedAt: Date.now() }));
     } catch {}
-  }, [editScoreId, effectiveIsPicking, pilotId, gridId, eps, callDate, primeMonth, callDuration, comment, pickingPrime, statusByKey, draftKey]);
+  }, [editScoreId, effectiveIsPicking, pilotId, gridId, eps, callDate, callTime, primeMonth, callDuration, comment, pickingPrime, statusByKey, draftKey]);
 
   /* ---- Load pilots ---- */
   useEffect(() => {
@@ -406,6 +416,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
         if (data?.pickingPrime !== undefined) setPickingPrime(!!data.pickingPrime);
         if (data?.comment !== undefined) setComment(String(data.comment || ""));
         if (data?.callDuration !== undefined) setCallDuration(String(data.callDuration || ""));
+        if (data?.callTime !== undefined) setCallTime(String(data.callTime || ""));
         if (data?.callDate) setCallDate(isoDate(new Date(data.callDate)));
         if (data?.interactionDate) setInteractionDate(isoDate(new Date(data.interactionDate)));
         else if (data?.callDate) setInteractionDate(isoDate(new Date(data.callDate)));
@@ -499,7 +510,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
 
   async function checkEpsDuplicate(v) {
     const val = (v || "").trim(); if (!val) return;
-    try { const r = await api.get("/scores/check-eps", { params: { eps: val, evaluationType: isCalibration ? "calibration" : "standard", excludeId: editScoreId || undefined } }); if (r.data?.duplicate) setErr(isCalibration ? "Vous avez déjà calibré cet appel." : "EPS doublon : une évaluation existe déjà avec cet EPS."); } catch {}
+    try { const r = await api.get("/scores/check-eps", { params: { eps: val, evaluationType: isCalibration ? "calibration" : "standard", excludeId: editScoreId || undefined } }); if (r.data?.duplicate) setErr(isCalibration ? "Vous avez déjà calibré cet appel." : "Dossier déjà évalué : une évaluation existe déjà pour ce dossier."); } catch {}
   }
 
   async function onSubmit(e) {
@@ -509,16 +520,18 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
     if (!gridId) return setErr("Veuillez choisir une grille.");
     if (isProcessPicking) {
       if (epsListValues.length < 5) return setErr(`Un picking doit comporter au moins 5 EPS différents (${epsListValues.length} saisi${epsListValues.length > 1 ? "s" : ""}).`);
-    } else if (!String(eps || "").trim()) return setErr("Veuillez renseigner l'EPS.");
+    } else if (!String(eps || "").trim()) return setErr("Veuillez renseigner le dossier évalué.");
     if (!isValidDuration(callDuration)) return setErr("Durée invalide.");
     if (!callDate) return setErr("Veuillez renseigner la date de l'appel.");
     if (!effectiveIsPicking && !isProcessPicking && !editScoreId && callDate >= today) return setErr("La date de l'appel doit être antérieure à la date du jour.");
+    if (callTime && !/^([01]\d|2[0-3]):[0-5]\d$/.test(callTime)) return setErr("Heure de l'appel invalide (HH:MM).");
     if (!isCalibration && !isProcessPicking && !primeMonth) return setErr("Veuillez choisir le mois concerné par la prime.");
+    if (!String(comment || "").trim()) { setInfoOpen(true); return setErr("Le commentaire est obligatoire."); }
     if (isCalibration && !callDirection) return setErr("Précisez le sens de l'appel (entrant ou sortant) pour un calibrage.");
     if (isSampleMode && !editScoreId && !sampleCtx?._id) return setErr("Aucun échantillon sélectionné. Repassez par l'onglet Échantillons.");
     const items = renderRows.filter((r) => r.type !== "group").map((r) => ({ label: String(r.label || "").trim(), status: statusByKey[String(r.__idx)] || (gridType === "presence" ? "PC" : "C") })).filter((it) => it.label);
     if (!items.length) return setErr("Cette grille ne contient aucun item évaluable.");
-    const payload = { pilotId, gridId, eps: String(eps || "").trim(), pickingPrime: !!pickingPrime, callDate: callDate ? new Date(callDate).toISOString() : null, interactionDate: editScoreId ? (interactionDate ? new Date(interactionDate).toISOString() : null) : new Date().toISOString(), primeMonth: isCalibration ? "" : primeMonth, callDuration: callDuration || "", comment: comment || "", items, closureCode: String(closureCode || "").trim(), callDirection: callDirection || "" };
+    const payload = { pilotId, gridId, eps: String(eps || "").trim(), pickingPrime: !!pickingPrime, callDate: callDate ? new Date(callDate).toISOString() : null, interactionDate: editScoreId ? (interactionDate ? new Date(interactionDate).toISOString() : null) : new Date().toISOString(), primeMonth: isCalibration ? "" : primeMonth, callDuration: callDuration || "", callTime: callTime || "", comment: String(comment || "").trim(), items, closureCode: String(closureCode || "").trim(), callDirection: callDirection || "" };
     if (isProcessPicking) {
       payload.epsList = epsListValues;
       delete payload.eps;
@@ -675,11 +688,17 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
       )}
 
       <form id="nep-form" className="card nep__card" onSubmit={onSubmit}>
-        <div className="nep__layout">
-          {/* Left column - Summary */}
+        <div className={`nep__layout${showSummary ? "" : " nep__layout--wide"}`}>
+          {/* Left column - Summary (masquable) */}
+          {showSummary && (
           <div className="nep__col">
             <div className="nep__section nep__summary">
-              <div className="nep__sectionTitle">Résumé</div>
+              <div className="nep__sectionTitle">
+                <span>Résumé</span>
+                <button type="button" className="btn btn--ghost btn--sm" onClick={() => setShowSummary(false)} title="Masquer le résumé pour agrandir la grille">
+                  <Ico n="eyeOff" /> Masquer
+                </button>
+              </div>
 
               <div className="nep__rt">
                 <div className="nep__rtMain">
@@ -713,7 +732,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
                   <div className="nep__v">{selectedGrid?.name || selectedGrid?.title || "—"}</div>
                 </div>
                 <div className="nep__kv">
-                  <div className="nep__k">{isProcessPicking ? "EPS contrôlés" : "EPS"}</div>
+                  <div className="nep__k">{isProcessPicking ? "Dossiers contrôlés" : "Dossier évalué"}</div>
                   <div className="nep__v">{isProcessPicking ? `${epsListValues.length} / 5 minimum` : eps || "—"}</div>
                 </div>
                 <div className="nep__kv">
@@ -809,10 +828,34 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
             </div>
           </div>
 
+          )}
+
           {/* Right column - Form + Grid */}
           <div className="nep__col">
-            <div className="nep__section">
-              <div className="nep__sectionTitle">Informations</div>
+            <div className={`nep__section${infoOpen ? "" : " nep__section--collapsed"}`}>
+              <div className="nep__sectionTitle">
+                <button type="button" className="nep__collapse" onClick={() => setInfoOpen((v) => !v)} aria-expanded={infoOpen}>
+                  <Ico n="chevR" /> Informations
+                </button>
+                <span style={{ display: "flex", gap: 6 }}>
+                  {!showSummary && (
+                    <button type="button" className="btn btn--ghost btn--sm" onClick={() => setShowSummary(true)}><Ico n="eye" /> Résumé</button>
+                  )}
+                  <button type="button" className="btn btn--ghost btn--sm" onClick={() => setInfoOpen((v) => !v)}>
+                    {infoOpen ? "Réduire" : "Afficher"}
+                  </button>
+                </span>
+              </div>
+              {!infoOpen && (
+                <div className="nep__infoCompact">
+                  <span><b>Agent</b> {pilotOptions.find((o) => String(o.value) === String(pilotId))?.label || "—"}</span>
+                  <span><b>Grille</b> {selectedGrid?.name || "—"}</span>
+                  <span><b>Dossier</b> {isProcessPicking ? `${epsListValues.length} dossier(s)` : eps || "—"}</span>
+                  <span><b>Appel</b> {callDate || "—"}{callTime ? ` ${callTime}` : ""}</span>
+                  {!String(comment || "").trim() && <span className="nep__fieldErr">Commentaire à saisir</span>}
+                </div>
+              )}
+              {infoOpen && (<>
               <div className="nep__grid">
                 <div className="nep__field">
                   <div className="label">Agent * <HelpTip text="Agent évalué." /></div>
@@ -863,14 +906,18 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
                   </div>
                 ) : (
                 <div className="nep__field">
-                  <div className="label">EPS <HelpTip text="Identifiant de l'appel." /></div>
-                  <input className="input" value={eps} onChange={(e) => setEps(e.target.value)} onBlur={() => checkEpsDuplicate(eps)} placeholder="EPS-123…" readOnly={effectiveIsPicking} style={effectiveIsPicking ? { background: "var(--chip)" } : undefined} />
+                  <div className="label">Dossier évalué * <HelpTip text="Identifiant du dossier / de l'appel évalué (ex. EPS)." /></div>
+                  <input className="input" value={eps} onChange={(e) => setEps(e.target.value)} onBlur={() => checkEpsDuplicate(eps)} placeholder="N° de dossier (ex. EPS-123…)" readOnly={effectiveIsPicking} style={effectiveIsPicking ? { background: "var(--chip)" } : undefined} />
                 </div>
                 )}
                 <div className="nep__field">
                   <div className="label">{isProcessPicking ? "Date des appels *" : "Date de l'appel *"} <HelpTip text="Obligatoire, antérieure au jour de l'évaluation (auto en mode picking)." /></div>
                   <input className="input" type="date" value={callDate} required max={effectiveIsPicking || isProcessPicking || editScoreId ? (isProcessPicking ? isoDate(new Date()) : undefined) : isoDate(new Date(Date.now() - 864e5))} onChange={(e) => setCallDate(e.target.value)} readOnly={effectiveIsPicking} style={effectiveIsPicking ? { background: "var(--chip)" } : undefined} />
                   {!effectiveIsPicking && !isProcessPicking && !editScoreId && callDate && callDate >= today ? <div className="nep__fieldErr">Doit être différente du jour (antérieure).</div> : null}
+                </div>
+                <div className="nep__field">
+                  <div className="label">Heure de l'appel <HelpTip text="Heure à laquelle l'appel a eu lieu (HH:MM)." /></div>
+                  <input className="input" type="time" value={callTime} onChange={(e) => setCallTime(e.target.value)} />
                 </div>
                 <div className="nep__field">
                   <div className="label">Date de l'évaluation <HelpTip text="Toujours la date du jour (non modifiable)." /></div>
@@ -940,9 +987,10 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
                 )}
               </div>
               <div className="nep__field nep__field--full">
-                <div className="label">Commentaire <HelpTip text="Notes internes." /></div>
-                <textarea className="input" rows={3} value={comment} onChange={(e) => setComment(e.target.value)} placeholder="Remarques…" />
+                <div className="label">Commentaire * <HelpTip text="Obligatoire : synthèse de l'évaluation." /></div>
+                <textarea className="input" rows={3} value={comment} required onChange={(e) => setComment(e.target.value)} placeholder="Synthèse de l'évaluation, points forts, axes d'amélioration…" />
               </div>
+              </>)}
             </div>
 
             {/* Grid Items */}

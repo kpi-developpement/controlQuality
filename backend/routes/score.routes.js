@@ -35,6 +35,7 @@ const { getSetting } = require("../utils/settings");
 const { PRODUCTION_TYPES, normalizeType, normalizeDirection, parseTypes, typeClause } = require("../utils/evalTypes");
 const { getScope, pilotScopeClause, andClause, isPilotInScope, perimeterUserIds } = require("../utils/scope");
 
+const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -261,6 +262,7 @@ router.post(
         eps,
         pickingPrime,
         callDuration,
+        callTime,
         comment,
         gridId,
         items,
@@ -273,6 +275,10 @@ router.post(
       } = req.body;
 
       const finalPilotId = pilotId || pilot;
+      // Besoins V3 : commentaire obligatoire, heure d'appel au format HH:MM
+      if (!String(comment || "").trim()) return res.status(400).json({ message: "Le commentaire est obligatoire." });
+      const callTimeClean = String(callTime || "").trim();
+      if (callTimeClean && !TIME_RE.test(callTimeClean)) return res.status(400).json({ message: "Heure de l'appel invalide (HH:MM)." });
 
       if (!finalPilotId || !mongoose.Types.ObjectId.isValid(finalPilotId)) {
         return res.status(400).json({ message: "Pilote invalide." });
@@ -397,7 +403,8 @@ const score = await Score.create({
         ...(processEps ? { epsList: processEps } : {}),
         pickingPrime: processEps ? false : isTrue(pickingPrime),
         callDuration: callDuration || "",
-        comment: comment || "",
+        callTime: callTimeClean,
+        comment: String(comment || "").trim(),
 
         evaluationType: evalType,
         closureCode: closure,
@@ -1723,6 +1730,7 @@ router.patch(
         eps,
         pickingPrime,
         callDuration,
+        callTime,
         comment,
         items,
         contested,
@@ -1790,6 +1798,11 @@ if (isProcessPicking && epsList !== undefined) {
 }
 
       if (callDuration !== undefined) score.callDuration = callDuration;
+      if (callTime !== undefined) {
+        const t = String(callTime || "").trim();
+        if (t && !TIME_RE.test(t)) return res.status(400).json({ message: "Heure de l'appel invalide (HH:MM)." });
+        score.callTime = t;
+      }
       if (comment !== undefined) score.comment = comment;
 
       if (pickingPrime !== undefined) {

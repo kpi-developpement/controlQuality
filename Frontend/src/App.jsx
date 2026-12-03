@@ -113,18 +113,8 @@ function App() {
               key: "evaluations",
               label: "Évaluations",
               icon: <FiList />,
-              active: adminTab === "evaluations",
+              active: adminTab === "evaluations" || adminTab === "new",
               onClick: () => setAdminTab("evaluations"),
-            },
-            {
-              key: "new",
-              label: "Nouvelle évaluation",
-              icon: <FiPlus />,
-              active: adminTab === "new",
-              onClick: () => {
-                setEditScoreId("");
-                setAdminTab("new");
-              },
             },
             {
               key: "coaching",
@@ -214,18 +204,8 @@ function App() {
               key: "list",
               label: "Évaluations",
               icon: <FiList />,
-              active: cqView === "list",
+              active: cqView === "list" || cqView === "new",
               onClick: () => setCqView("list"),
-            },
-            {
-              key: "new",
-              label: "Nouvelle évaluation",
-              icon: <FiPlus />,
-              active: cqView === "new",
-              onClick: () => {
-                setEditScoreId("");
-                setCqView("new");
-              },
             },
             {
               key: "picking",
@@ -289,8 +269,7 @@ function App() {
           items: [
             { key: "performance", label: "Performance agents", icon: <FiBarChart2 />, active: formateurView === "performance", onClick: () => setFormateurView("performance") },
             { key: "stats", label: "Tableau de bord", icon: <FiBarChart2 />, active: formateurView === "stats", onClick: () => setFormateurView("stats") },
-            { key: "list", label: "Évaluations", icon: <FiList />, active: formateurView === "list", onClick: () => setFormateurView("list") },
-            { key: "new", label: "Nouvelle évaluation", icon: <FiPlus />, active: formateurView === "new", onClick: () => { setEditScoreId(""); setFormateurView("new"); } },
+            { key: "list", label: "Évaluations", icon: <FiList />, active: formateurView === "list" || formateurView === "new", onClick: () => setFormateurView("list") },
             { key: "picking", label: "Appels à évaluer", icon: <FiPhone />, active: formateurView === "picking", onClick: () => setFormateurView("picking") },
             { key: "contestations", label: "Contestations", icon: <FiAlertTriangle />, active: formateurView === "contestations", onClick: () => setFormateurView("contestations") },
             { key: "calibrations", label: "Calibrages", icon: <FiTarget />, active: formateurView === "calibrations" || formateurView === "calibration_new", onClick: () => setFormateurView("calibrations") },
@@ -393,18 +372,8 @@ function App() {
               key: "form",
               label: "Évaluations",
               icon: <FiList />,
-              active: mgmtView === "form",
+              active: mgmtView === "form" || mgmtView === "new",
               onClick: () => setMgmtView("form"),
-            },
-            {
-              key: "new",
-              label: "Nouvelle évaluation",
-              icon: <FiPlus />,
-              active: mgmtView === "new",
-              onClick: () => {
-                setEditScoreId("");
-                setMgmtView("new");
-              },
             },
             {
               key: "picking",

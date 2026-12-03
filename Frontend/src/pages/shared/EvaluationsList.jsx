@@ -1,3 +1,4 @@
+import Ico from "../../ui/Ico.jsx";
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../../api";
 import PageHeader from "../../components/PageHeader.jsx";
@@ -47,6 +48,9 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
   const isCq = ["cq", "formateur"].includes(role);
   const isMgmt = MANAGEMENT_LIKE.includes(role);
   const endpoint = isCq ? "/scores/mine" : "/scores";
+  // « Nouvelle évaluation » : bouton de l'onglet Évaluations (besoins V3)
+  const canCreate = !readOnly && ["admin", "cq", "formateur", "management", "superviseur", "referent"].includes(role);
+  const openNew = () => window.dispatchEvent(new CustomEvent("kcq:navigate", { detail: { role: user.role || role, view: "new", editScoreId: "" } }));
 
   const [filters, setFilters] = useState(() => initialScopeFilters({ mode: "month", anchor: localDate() }));
   const [primeSel, setPrimeSel] = useState([]);
@@ -205,14 +209,17 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
           <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>Évaluations {loading ? "" : `(${total})`}</div>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn btn--ghost btn--sm" type="button" onClick={() => setTick((x) => x + 1)} disabled={loading}>Actualiser</button>
-            <button className="btn btn--sm" type="button" onClick={onExport} disabled={loading || !total}>Exporter Excel</button>
+            <button className="btn btn--ghost btn--sm" type="button" onClick={onExport} disabled={loading || !total}>Exporter Excel</button>
+            {canCreate && (
+              <button className="btn btn--sm" type="button" onClick={openNew}><Ico n="plus" /> Nouvelle évaluation</button>
+            )}
           </div>
         </div>
         <div style={{ overflowX: "auto" }}>
           <table className="data-table">
             <thead>
               <tr>
-                <th>Date</th><th>Agent</th><th>Contrat</th><th>Projet</th><th>Cellule</th><th>Évaluateur</th><th>EPS</th>
+                <th>Date</th><th>Agent</th><th>Contrat</th><th>Projet</th><th>Cellule</th><th>Évaluateur</th><th>Dossier évalué</th>
                 <th>Prime</th><th>Mois prime</th><th>Score</th><th>Coaching</th><th>Signature</th><th>Contestée</th><th>Actions</th>
               </tr>
             </thead>

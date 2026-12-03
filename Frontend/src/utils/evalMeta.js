@@ -88,6 +88,7 @@ export function evalExportRow(s) {
     Commentaire: s.comment || "",
     "Picking prime": s.pickingPrime ? "Oui" : "Non",
     "Mois prime": primeMonthText(s.primeMonth),
+    "Heure appel": s.callTime || "",
     "Durée appel": s.callDuration || "",
     Contestée: s.contested ? "Oui" : "Non",
     "Contestée (historique)": everContested(s) ? "Oui" : "Non",

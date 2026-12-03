@@ -37,6 +37,8 @@ const ScoreSchema = new mongoose.Schema(
     // ✅ New (backward compatible): optional feature flag per evaluation
     pickingPrime: { type: Boolean, default: false },
     callDuration: { type: String, default: "" },
+    // Heure de l'appel (HH:MM) — besoins V3
+    callTime: { type: String, default: "" },
     comment: { type: String, default: "" },
 
     // evaluation rows

@@ -134,3 +134,13 @@
   font-size: 0.85rem;
   line-height: 1.4;
 }
+
+/* Besoins V3 : résumé masquable, informations réductibles */
+.nep__layout--wide{grid-template-columns:1fr}
+.nep__collapse{display:inline-flex;align-items:center;gap:8px;background:none;border:0;padding:0;font:inherit;font-weight:800;font-size:0.9rem;color:inherit;cursor:pointer}
+.nep__collapse svg{transition:transform 220ms var(--ease-out);transform:rotate(90deg);color:var(--primary)}
+.nep__section--collapsed .nep__collapse svg{transform:rotate(0deg)}
+.nep__collapse:focus-visible{outline:2px solid var(--primary);outline-offset:3px;border-radius:6px}
+.nep__section--collapsed .nep__sectionTitle{margin-bottom:8px}
+.nep__infoCompact{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:0.84rem;color:var(--text-secondary)}
+.nep__infoCompact b{color:var(--muted);font-weight:700;font-size:0.7rem;text-transform:uppercase;letter-spacing:0.06em;margin-right:4px}
