@@ -1,18 +1,19 @@
 # Project: controlQuality
-_llm_extractor v3.0 · 2026-11-30 12:54 · 18 files · ~7,266 tokens_
+_llm_extractor v3.0 · 2026-12-03 16:45 · 19 files · ~7,876 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
 ## Overview
 **Stack:** React 18, Vite, Axios, Express, Mongoose, Socket.IO
-**Files:** jsx 101, js 82, css 14, md 4, dockerfile 3, bash 2, yaml 2, json 2, html 1
+**Files:** jsx 104, js 91, css 14, md 4, dockerfile 3, bash 2, yaml 2, json 2, html 1
 **Manifests:**
 - `Frontend/package.json` — scripts: dev=`vite --host 0.0.0.0` | build=`vite build` | lint=`eslint .` | preview=`vite preview --host 0.0.0.0 --port 5173` · deps: axios@1.7.9, docx@9.6.1, react@18.3.1, react-dom@18.3.1, react-icons@5.5.0, react-select@5.10.2, recharts@3.4.1, socket.io-client@4.7.5, xlsx@0.18.5 · devDeps: @eslint/js, @types/react, @types/react-dom, @vitejs/plugin-react, eslint, eslint-plugin-react-hooks, eslint-plugin-react-refresh, globals, vite
-- `backend/package.json` — scripts: dev=`node server.js` | start=`node server.js` · deps: axios@1.7.9, bcryptjs@2.4.3, cors@2.8.5, dotenv@16.4.7, express@4.21.2, jsonwebtoken@***, mongoose@8.12.1, multer@1.4.5-lts.1, mysql2@3.22.5, socket.io@4.8.1, xlsx@0.18.5
+- `backend/package.json` — scripts: dev=`node server.js` | start=`node server.js` · deps: axios@1.7.9, bcryptjs@2.4.3, cors@2.8.5, dotenv@16.4.7, express@4.21.2, jsonwebtoken@***, mongoose@8.12.1, multer@1.4.5-lts.1, mysql2@3.22.5, nodemailer@6.9.16, socket.io@4.8.1, xlsx@0.18.5
 
 ### API endpoints
-- **backend/routes/admin.routes.js**: GET /users · GET /pilots · POST /users · POST /pilots · POST /pilots/:id/trainings · PATCH /users/:id/cell · PATCH /users/:id/hierarchy · POST /users/bulk · GET /users/incomplete · PATCH /users/bulk-scope · POST /users/apply-cell-scope · PATCH /users/:id · DELETE /users/:id · GET /cells · POST /cells · PATCH /cells/:id · DELETE /cells/:id · GET /grids · POST /grids · PATCH /grids/:id/items · PATCH /grids/:id · DELETE /grids/:id · GET /stats · GET /item-stats · GET /cq-stats · GET /evaluations/cq · GET /evaluations/management · GET /notifications · POST /notifications · GET io · DELETE /notifications/:id · DELETE /evaluations/:id · GET /audit · GET /health · GET startedAt · GET socketClients · POST /ai/chat · GET /config · PATCH /config · GET /supervision · GET socketClients · GET /users/:id/password
+- **backend/routes/admin.routes.js**: GET /users · GET /pilots · POST /users · POST /pilots · POST /pilots/:id/trainings · PATCH /users/:id/cell · PATCH /users/:id/hierarchy · POST /users/bulk · GET /users/incomplete · PATCH /users/bulk-scope · POST /users/apply-cell-scope · PATCH /users/:id · DELETE /users/:id · GET /cells · POST /cells · PATCH /cells/:id · DELETE /cells/:id · GET /grids · POST /grids/duplicate · POST /grids · PATCH /grids/:id/items · PATCH /grids/:id · DELETE /grids/:id · GET /stats · GET /item-stats · GET /cq-stats · GET /evaluations/cq · GET /evaluations/management · GET /notifications · POST /notifications · GET io · DELETE /notifications/:id · DELETE /evaluations/:id · GET /audit · GET /health · GET startedAt · GET socketClients · POST /ai/chat · GET /config · PATCH /config · GET /supervision · GET socketClients · GET /users/:id/password
 - **backend/routes/auth.routes.js**: POST /login · GET /ping · GET /me · PATCH /profile
+- **backend/routes/calibrationSessions.routes.js**: GET io · GET /participants-options · GET / · POST / · GET /:id · POST /:id/publish · DELETE /:id
 - **backend/routes/calls.routes.js**: GET /dates · GET / · GET /stream/:date/:filename
 - **backend/routes/coaching.routes.js**: GET /filter-options · POST / · GET io · GET /mine · GET / · PATCH /:id · DELETE /:id · GET /my-coachings · POST /:id/acknowledge · GET io
 - **backend/routes/cq.routes.js**: GET /pilots · GET /pilots/search · GET /stats
@@ -23,16 +24,16 @@ _llm_extractor v3.0 · 2026-11-30 12:54 · 18 files · ~7,266 tokens_
 - **backend/routes/powerbi.routes.js**: GET / · POST / · PUT /:id · DELETE /:id
 - **backend/routes/referentials.routes.js**: GET /${path} · POST /${path} · PATCH /${path}/:id · DELETE /${path}/:id · GET /objectives · PUT /objectives · DELETE /objectives/:id · GET /targets · PUT /targets · DELETE /targets/:id · GET /settings · PUT /settings
 - **backend/routes/samples.routes.js**: GET / · GET /batches · POST / · PATCH /:id · POST /:id/start · DELETE /:id
-- **backend/routes/score.routes.js**: GET /check-eps · POST / · GET io · GET /evaluators · GET /stats · GET /mine · GET /me · GET / · GET /contested · GET /picking-calls · GET /picking-audio/:day/:file · GET /:id · PATCH /:id · GET io · POST /:id/contest · GET io · POST /:id/validate · GET io · DELETE /:id · POST /:id/arbitrate · GET io
+- **backend/routes/score.routes.js**: GET /check-eps · POST / · GET io · GET /evaluators · GET /stats · GET /mine · GET /me · GET / · GET /contested · GET /picking-calls · GET /picking-audio/:day/:file · GET /:id · PATCH /:id · GET io · POST /:id/contest · GET io · POST /:id/validate · GET io · DELETE /:id · POST /:id/arbitrate · GET io · GET io
 - **backend/routes/training.routes.js**: POST /upload · GET /admin · GET /history/me · GET /stats/global · GET / · POST / · GET io · GET /:id · PATCH /:id · DELETE /:id · POST /:id/start · POST /:id/attempt · GET /:id/results
 - **backend/routes/users.routes.js**: GET /evaluators
 - **backend/server.js**: GET /
 
 ### Front routes
-- pages: `/AdminDashboard` · `/AgentPerformance` · `/CQDashboard` · `/CallsPage` · `/Login` · `/ManagementDashboard` · `/PilotCoachingsPage` · `/PilotDashboard` · `/PilotEvaluations` · `/SupervisionDashboard` · `/TrainingPage` · `/admin/AdminAudit` · `/admin/AdminEvaluations` · `/admin/AdminHealth` · `/admin/CoachingView` · `/admin/ContractTree` · `/admin/DashboardView` · `/admin/GridBrowser` · `/admin/GridsView` · `/admin/NotificationsView` · `/admin/ObjectivesEditor` · `/admin/PowerBIView` · `/admin/QualitySettingsView` · `/admin/UsersStructuresView` · `/admin/components/Card` · `/admin/components/EditScoreModal` · `/admin/components/FiltersBar` · `/admin/components/Pager` · `/admin/components/ScoresTable` · `/admin/components/StatsCards` · `/admin/components/exportXlsx` · `/cq/CQCoaching` · `/cq/CQEvaluations` · `/cq/CQGrids` · `/cq/CQHome` · `/cq/CQProgressView` · `/cq/CQSettings` · `/cq/ObjectivesProgress` · `/formateur/PilotOnboardingPage` · `/kpi/DashCards` · `/kpi/DashboardIndicators` · `/kpi/KpiDashboard` · `/management/MgmtCoaching` · `/management/MgmtEvaluations` · `/management/MgmtHome` · `/shared/CalibrationsPage` · `/shared/ContestationsPage` · `/shared/EvaluationsList` · `/shared/NewEvaluationPage` · `/shared/PickingListPage` · `/shared/PickingPage` · `/shared/SamplesPage` · `/shared/TeamPage`
+- pages: `/AdminDashboard` · `/AgentPerformance` · `/CQDashboard` · `/CallsPage` · `/Login` · `/ManagementDashboard` · `/PilotCoachingsPage` · `/PilotDashboard` · `/PilotEvaluations` · `/SupervisionDashboard` · `/TrainingPage` · `/admin/AdminAudit` · `/admin/AdminEvaluations` · `/admin/AdminHealth` · `/admin/AffectationFields` · `/admin/CoachingView` · `/admin/ContractTree` · `/admin/DashboardView` · `/admin/GridBrowser` · `/admin/GridDuplicate` · `/admin/GridsView` · `/admin/NotificationsView` · `/admin/ObjectivesEditor` · `/admin/PowerBIView` · `/admin/QualitySettingsView` · `/admin/UsersStructuresView` · `/admin/components/Card` · `/admin/components/EditScoreModal` · `/admin/components/FiltersBar` · `/admin/components/Pager` · `/admin/components/ScoresTable` · `/admin/components/StatsCards` · `/admin/components/exportXlsx` · `/cq/CQCoaching` · `/cq/CQEvaluations` · `/cq/CQGrids` · `/cq/CQHome` · `/cq/CQProgressView` · `/cq/CQSettings` · `/cq/ObjectivesProgress` · `/formateur/PilotOnboardingPage` · `/kpi/DashCards` · `/kpi/DashboardIndicators` · `/kpi/KpiDashboard` · `/management/MgmtCoaching` · `/management/MgmtEvaluations` · `/management/MgmtHome` · `/shared/CalibrationSessions` · `/shared/CalibrationsPage` · `/shared/ContestationsPage` · `/shared/EvaluationsList` · `/shared/NewEvaluationPage` · `/shared/PickingListPage` · `/shared/PickingPage` · `/shared/SamplesPage` · `/shared/TeamPage`
 
 ### Data models
-Activity, AppSetting, AuditLog, Cell, ClosureCode, Coaching, Contract, EvaluationTarget, Grid, LoginEvent, Notification, PowerBIReport, Project, QualityObjective, Sample, Score, Training, User
+Activity, AppSetting, AuditLog, CalibrationSession, Cell, ClosureCode, Coaching, Contract, EvaluationTarget, Grid, LoginEvent, Notification, PowerBIReport, Project, QualityObjective, Sample, Score, Training, User
 
 ## Structure
 ```
@@ -42,12 +43,12 @@ controlQuality/
     src/
       components/ (21 files omitted)
       hooks/ (1 files omitted)
-      pages/ (49 files omitted)
+      pages/ (52 files omitted)
       styles/ (6 files omitted)
       theme/ (1 files omitted)
       toast/ (3 files omitted)
       ui/ (4 files omitted)
-      utils/ (9 files omitted)
+      utils/ (11 files omitted)
       App.jsx [sig]
       main.jsx
       … +5 files omitted
@@ -62,9 +63,10 @@ controlQuality/
     controllers/
       gridController.js [sig]
     middleware/ (3 files omitted)
-    models/ (18 files omitted)
+    models/ (19 files omitted)
     routes/
       auth.routes.js [sig]
+      calibrationSessions.routes.js [sig]
       calls.routes.js [sig]
       cq.routes.js [sig]
       grid.routes.js [sig]
@@ -85,8 +87,8 @@ controlQuality/
       api.js [omitted]
       index.css [omitted]
       socket.js [omitted]
-    tests/ (4 files omitted)
-    utils/ (11 files omitted)
+    tests/ (6 files omitted)
+    utils/ (14 files omitted)
     server.js [sig]
     … +5 files omitted
   … +6 files omitted
@@ -267,6 +269,7 @@ app.use("/api/calls", callsRoutes);
 app.use("/api/kpi", require("./routes/kpi.routes"));
 app.use("/api/samples", require("./routes/samples.routes"));
 app.use("/api/referentials", require("./routes/referentials.routes"));
+app.use("/api/calibration-sessions", require("./routes/calibrationSessions.routes"));
 
 const server = http.createServer(app);
 
@@ -340,6 +343,51 @@ router.get("/ping", auth, (req, res) => { … });
 router.get("/me", auth, async (req, res) => { … });
 
 router.patch("/profile", auth, async (req, res) => { … });
+
+module.exports = router;
+```
+
+### backend/routes/calibrationSessions.routes.js · signatures only
+```js
+const express = require("express");
+const mongoose = require("mongoose");
+const auth = require("../middleware/auth");
+const permit = require("../middleware/roles");
+const CalibrationSession = require("../models/CalibrationSession");
+const Score = require("../models/Score");
+const User = require("../models/User");
+const Grid = require("../models/Grid");
+const Notification = require("../models/Notification");
+const { sendMailLater } = require("../utils/mailer");
+const { logAudit } = require("../utils/audit");
+
+const router = express.Router();
+router.use(auth);
+
+const PARTICIPANT_ROLES = ["referent", "cq", "formateur", "superviseur"];
+const DEFAULT_HOURS = 24;
+const isId = (v) => mongoose.Types.ObjectId.isValid(String(v || ""));
+const str = (v, max = 200) => String(v === undefined || v === null ? "" : v).trim().slice(0, max);
+const me = (req) => String(req.user.id || req.user._id);
+const DIR_LABEL = { inbound: "Entrant", outbound: "Sortant" };
+
+router.param("id", (req, res, next, id) => ( … ));
+
+async function notify(req, { userIds, title, message, sessionId }) { … }
+
+function summarize(s, scores, viewerId, isAdmin) { … }
+
+router.get("/participants-options", permit("admin"), async (_req, res) => { … });
+
+router.get("/", permit("admin", ...PARTICIPANT_ROLES), async (req, res) => { … });
+
+router.post("/", permit("admin"), async (req, res) => { … });
+
+router.get("/:id", permit("admin", ...PARTICIPANT_ROLES), async (req, res) => { … });
+
+router.post("/:id/publish", permit("admin"), async (req, res) => { … });
+
+router.delete("/:id", permit("admin"), async (req, res) => { … });
 
 module.exports = router;
 ```
@@ -719,4 +767,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 );
 ```
 ## Not included
-- omitted (budget): 193 files — see `[omitted]` in Structure
+- omitted (budget): 204 files — see `[omitted]` in Structure
