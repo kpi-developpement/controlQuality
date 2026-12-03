@@ -1,3 +1,4 @@
+import { isContestOpen, PILOT_CONTESTABLE_EVALUATORS } from "../utils/businessDays.js";
 import React, { useEffect, useState, useMemo } from "react";
 import api from "../api.js";
 import PeriodFilter from "../components/PeriodFilter.jsx";
@@ -22,6 +23,10 @@ export default function PilotEvaluations() {
   const [validateComment, setValidateComment] = useState("");
   const [validating, setValidating] = useState(false);
   const [validateErr, setValidateErr] = useState("");
+  // Besoins V3 : contestation par le pilote (évaluations de référent / superviseur, 5 jours ouvrés)
+  const [contestText, setContestText] = useState("");
+  const [contesting, setContesting] = useState(false);
+  const [contestErr, setContestErr] = useState("");
 
   async function load() {
     try {
@@ -43,6 +48,24 @@ export default function PilotEvaluations() {
     } catch (e) {
       setValidateErr(e?.response?.data?.message || "Validation impossible.");
     } finally { setValidating(false); }
+  }
+
+  const canPilotContest = (ev) => !!ev && !ev.contested && !ev.pilotValidated && !ev.validatedBySystem
+    && PILOT_CONTESTABLE_EVALUATORS.includes(ev.evaluator?.role || ev.evaluatorRole)
+    && isContestOpen(ev.interactionDate || ev.createdAt);
+  async function contestEval(ev) {
+    setContestErr("");
+    if (contestText.trim().length < 15) { setContestErr("Décrivez précisément et objectivement le point contesté (15 caractères minimum)."); return; }
+    setContesting(true);
+    try {
+      await api.post(`/scores/${ev._id}/contest`, { contestComment: contestText.trim() }, { toastSuccessMessage: "Contestation envoyée au superviseur" });
+      const patch = { contested: true, contestStatus: "supervisor_review", contestComment: contestText.trim(), contestedAt: new Date().toISOString() };
+      setScores((prev) => prev.map((x) => (x._id === ev._id ? { ...x, ...patch } : x)));
+      setSelectedEval((cur) => (cur && cur._id === ev._id ? { ...cur, ...patch } : cur));
+      setContestText("");
+    } catch (e) {
+      setContestErr(e?.response?.data?.message || "Contestation impossible.");
+    } finally { setContesting(false); }
   }
 
   const years = useMemo(() => [...new Set(scores.map((s) => getRefDate(s)?.getFullYear()).filter(Boolean))].sort((a, b) => b - a), [scores]);
@@ -165,7 +188,7 @@ export default function PilotEvaluations() {
               <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: selectedEval.pilotValidated ? "var(--success-bg)" : "var(--panel-2)", marginBottom: 12 }}>
                 {selectedEval.pilotValidated ? (
                   <div style={{ fontSize: "0.85rem" }}>
-                    <b><Ico n="checkCircle" /> Évaluation validée</b>{selectedEval.pilotValidatedAt ? ` le ${new Date(selectedEval.pilotValidatedAt).toLocaleDateString("fr-FR")}` : ""}
+                    <b><Ico n="checkCircle" /> {selectedEval.validatedBySystem ? "Évaluation validée par le système (7 jours ouvrés)" : "Évaluation validée"}</b>{selectedEval.pilotValidatedAt ? ` le ${new Date(selectedEval.pilotValidatedAt).toLocaleDateString("fr-FR")}` : ""}
                     {selectedEval.pilotValidationComment ? <div style={{ marginTop: 4, color: "var(--muted)" }}>« {selectedEval.pilotValidationComment} »</div> : null}
                   </div>
                 ) : (
@@ -179,6 +202,24 @@ export default function PilotEvaluations() {
                     </div>
                   </>
                 )}
+              </div>
+            )}
+            {selectedEval.contested && (
+              <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid var(--warning)", background: "var(--warning-bg)", marginBottom: 12, fontSize: "0.85rem" }}>
+                <b><Ico n="alert" /> Contestation en cours</b> — {selectedEval.contestStatus === "supervisor_review" ? "en attente de l'avis du superviseur" : selectedEval.contestStatus === "accepted" ? "validée : l'évaluateur corrige l'évaluation" : "en cours de traitement"}.
+                {selectedEval.contestComment ? <div style={{ marginTop: 4, color: "var(--text-secondary)" }}>« {selectedEval.contestComment} »</div> : null}
+              </div>
+            )}
+            {canPilotContest(selectedEval) && (
+              <div style={{ padding: "10px 12px", borderRadius: 10, border: "1px solid var(--border)", background: "var(--panel-2)", marginBottom: 12 }}>
+                <div style={{ fontWeight: 700, fontSize: "0.88rem", marginBottom: 6 }}>Contester cette évaluation</div>
+                <div style={{ fontSize: "0.8rem", color: "var(--muted)", marginBottom: 8 }}>Possible pendant 5 jours ouvrés. Commentaire obligatoire et objectif : citez le critère et les faits. Votre superviseur examinera la demande.</div>
+                <textarea className="input" rows={3} value={contestText} onChange={(e) => setContestText(e.target.value)} placeholder="Ex. : critère « Découverte » noté NC alors que le besoin est reformulé à 02:15…" maxLength={2000} aria-label="Commentaire de contestation (obligatoire)" />
+                {contestErr && <div style={{ color: "var(--danger)", fontSize: "0.82rem", marginTop: 6 }}>{contestErr}</div>}
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: 8 }}>
+                  <span className="cell-sub">{contestText.trim().length} / 15 caractères minimum</span>
+                  <button className="btn btn--ghost btn--sm" onClick={() => contestEval(selectedEval)} disabled={contesting}>{contesting ? "Envoi…" : <><Ico n="alert" /> Contester</>}</button>
+                </div>
               </div>
             )}
             {selectedEval.comment && (

@@ -12,6 +12,7 @@ import Select from "../../ui/Select.jsx";
 import { exportToXlsx } from "../admin/components/exportXlsx.js";
 import { fetchAllPaged } from "../../utils/fetchAllPaged.js";
 import { isInCurrentEditCycle } from "../../utils/editCycle.js";
+import { isContestOpen, CONTESTABLE_EVALUATORS } from "../../utils/businessDays.js";
 import { localDate } from "../../utils/period.mjs";
 import { toast } from "../../toast/toastBus.js";
 import {
@@ -152,7 +153,10 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
     if (isCq) return isOwn(s) || !!s.contested;
     return isOwn(s); // Management & rôles calqués : uniquement leurs propres évaluations
   };
-  const canContest = (s) => !readOnly && isMgmt && !isOwn(s) && !s.contested && isInCurrentEditCycle(s.createdAt);
+  // Besoins V3 : 5 jours ouvrés après l'évaluation ; le chef de projet seul peut forcer au-delà
+  const canContest = (s) => !readOnly && (isMgmt || role === "cdp") && !isOwn(s) && !s.contested && !s.validatedBySystem && !s.calibrationSession
+    && CONTESTABLE_EVALUATORS.includes(s.evaluatorRole || s.evaluator?.role)
+    && (role === "cdp" || isContestOpen(s.interactionDate || s.createdAt));
   const canCoach = (s) => !readOnly && role !== "supervision" && coachingState(s) === "required" && (isAdmin || isOwn(s));
 
   function openEdit(s) {
@@ -186,7 +190,8 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
   async function submitContest() {
     try {
       setContestErr("");
-      await api.post(`/scores/${contest._id}/contest`, { contestComment: String(contestComment || "").trim() });
+      if (String(contestComment || "").trim().length < 15) { setContestErr("Le commentaire est obligatoire : décrivez précisément et objectivement le point contesté (15 caractères minimum)."); return; }
+      await api.post(`/scores/${contest._id}/contest`, { contestComment: String(contestComment || "").trim() }, { toastSuccessMessage: "Contestation envoyée" });
       setContest(null); setContestComment("");
       setTick((x) => x + 1);
     } catch (e) { setContestErr(e?.response?.data?.message || "Contestation impossible."); }
@@ -248,7 +253,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
                     <td style={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{primeMonthText(s.primeMonth) || "—"}</td>
                     <td><span className={scoreBadgeClass(pct)}>{pct.toFixed(1)} %</span></td>
                     <td>{cs ? <span className={coachingBadgeClass(cs)}>{coachingLabel(s)}</span> : <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>—</span>}</td>
-                    <td>{s.pilotValidated ? <span className="badge badge--success">Signée</span> : <span className="badge badge--muted">En attente</span>}</td>
+                    <td>{s.validatedBySystem ? <span className="badge badge--primary" title="Validée automatiquement après 7 jours ouvrés">Validée (système)</span> : s.pilotValidated ? <span className="badge badge--success">Signée</span> : <span className="badge badge--muted">En attente</span>}</td>
                     <td>{s.contested ? <span className="badge badge--warning">Contestée</span> : <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>Non</span>}</td>
                     <td>
                       <div className="row-actions">
@@ -285,8 +290,12 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
         <div className="modal-overlay" onClick={() => setContest(null)}>
           <div className="modal" role="dialog" aria-modal="true" onClick={(e) => e.stopPropagation()}>
             <div style={{ fontWeight: 800, fontSize: "1rem", marginBottom: 8 }}>Contester l'évaluation</div>
-            <div style={{ color: "var(--muted)", fontSize: "0.875rem", marginBottom: 12 }}>Le commentaire est facultatif. L'évaluation sera marquée comme contestée et le CQ sera notifié.</div>
-            <textarea className="input" rows={4} value={contestComment} onChange={(e) => setContestComment(e.target.value)} placeholder="Motif / détails (facultatif)…" />
+            <div style={{ color: "var(--muted)", fontSize: "0.875rem", marginBottom: 12 }}>
+              Commentaire obligatoire et objectif : citez le critère et les faits. {["referent", "superviseur"].includes(contest.evaluatorRole || contest.evaluator?.role) ? "La contestation est d'abord examinée par le superviseur, puis transmise à l'évaluateur." : "Le CQ évaluateur sera notifié."}
+              {role === "cdp" && !isContestOpen(contest.interactionDate || contest.createdAt) ? <b> Délai de 5 jours ouvrés dépassé : contestation forcée (chef de projet).</b> : null}
+            </div>
+            <textarea className="input" rows={4} value={contestComment} onChange={(e) => setContestComment(e.target.value)} placeholder="Ex. : critère « Découverte » noté NC alors que le besoin est reformulé à 02:15…" aria-label="Commentaire de contestation (obligatoire)" />
+            <div className="cell-sub" style={{ textAlign: "right" }}>{String(contestComment || "").trim().length} / 15 caractères minimum</div>
             {contestErr && <div role="alert" style={{ marginTop: 10, color: "var(--danger)", fontSize: "0.85rem", fontWeight: 600 }}>{contestErr}</div>}
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 14 }}>
               <button className="btn btn--ghost" type="button" onClick={() => setContest(null)}>Annuler</button>

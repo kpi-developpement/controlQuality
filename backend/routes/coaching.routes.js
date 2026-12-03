@@ -278,6 +278,9 @@ router.patch("/:id", permit("cq", "management", "admin", "formateur", "supervise
     if (req.user.role !== "admin" && String(existing.coach) !== String(me)) {
       return res.status(403).json({ message: "Accès interdit" });
     }
+    if (existing.validatedBySystem && req.user.role !== "admin") {
+      return res.status(403).json({ message: "Coaching validé par le système : seul l'admin peut le rectifier." });
+    }
 
     const patch = {};
     if (req.body.subject !== undefined) {

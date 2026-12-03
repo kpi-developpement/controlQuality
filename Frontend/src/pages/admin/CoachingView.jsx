@@ -66,7 +66,7 @@ export default function CoachingView({ readOnly = false }) {
       Relance: fmtDate(c.followUpDate),
       Notes: c.notes || "",
       "Plan d'action": c.actionPlan || "",
-      "Validé par agent": c.pilotAcknowledged ? "Oui" : "Non",
+      "Validé par agent": c.validatedBySystem ? "Oui (système)" : c.pilotAcknowledged ? "Oui" : "Non",
       "Date validation": c.pilotAcknowledgedAt ? fmtFull(c.pilotAcknowledgedAt) : "",
       "Commentaire agent": c.pilotComment || "",
     })));
@@ -233,7 +233,7 @@ export default function CoachingView({ readOnly = false }) {
             {/* Pilot acknowledgment */}
             <div style={{ padding: "14px 16px", borderRadius: 12, border: "1px solid var(--border)", background: detail.pilotAcknowledged ? "var(--success-bg)" : "var(--warning-bg)" }}>
               <div style={{ fontWeight: 800, fontSize: "0.9rem", marginBottom: 6 }}>
-                {detail.pilotAcknowledged ? <><Ico n="checkCircle" /> Validé par l'agent</> : <><Ico n="clock" /> En attente de validation agent</>}
+                {detail.pilotAcknowledged ? <><Ico n="checkCircle" /> {detail.validatedBySystem ? "Validé par le système (7 jours ouvrés)" : "Validé par l'agent"}</> : <><Ico n="clock" /> En attente de validation agent</>}
               </div>
               {detail.pilotAcknowledged ? (
                 <>

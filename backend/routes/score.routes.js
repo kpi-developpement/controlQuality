@@ -36,6 +36,7 @@ const { PRODUCTION_TYPES, normalizeType, normalizeDirection, parseTypes, typeCla
 const { getScope, pilotScopeClause, andClause, isPilotInScope, perimeterUserIds } = require("../utils/scope");
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+const { isContestOpen } = require("../utils/businessDays");
 const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -1199,10 +1200,11 @@ router.get(
 
       // ?status=pending (défaut) | accepted | rejected | all
       const st = String(req.query.status || "").toLowerCase();
-      const q = st === "all" ? { contestStatus: { $in: ["pending", "accepted", "rejected"] } }
+      const q = st === "all" ? { contestStatus: { $in: ["supervisor_review", "pending", "accepted", "rejected"] } }
         : st === "accepted" ? { contestStatus: "accepted" }
         : st === "rejected" ? { contestStatus: "rejected" }
-        : { contested: true, contestStatus: { $ne: "accepted" } };
+        : st === "supervisor_review" ? { contested: true, contestStatus: "supervisor_review" }
+        : { contested: true, contestStatus: { $in: ["pending", ""] } };
       const pilotIds = parseCsvList(req.query.pilotId);
       const validPilotIds = pilotIds.filter((x) => mongoose.Types.ObjectId.isValid(x));
       if (validPilotIds.length) q.pilot = { $in: validPilotIds };
@@ -1717,8 +1719,14 @@ router.patch(
       const evaluatorId = String(score.evaluator);
       const currentId = String(req.user.id || req.user._id);
 
+      // Besoins V3 : fiche validée par le système → seul l'admin peut la rectifier
+      if (score.validatedBySystem && !isAdmin) {
+        return res.status(403).json({ message: "Évaluation validée par le système : seul l'admin peut la rectifier.", code: "SYSTEM_VALIDATED" });
+      }
       // CQ peut réévaluer une écoute contestée même si ce n'est pas lui l'évaluateur
-      const allowCqReeval = isCq && (score.contested === true || score.contestStatus === "accepted");
+      const allowCqReeval = (isCq && (score.contested === true || score.contestStatus === "accepted"))
+        // Référent / superviseur évaluateur : édite après validation de la contestation par le superviseur
+        || (evaluatorId === String(req.user.id || req.user._id) && score.contested === true && score.contestStatus === "accepted");
 
       if (!isAdmin && !allowCqReeval && evaluatorId !== currentId) {
         return res.status(403).json({
@@ -1877,7 +1885,8 @@ if (Array.isArray(items)) {
 
       
 // Si un CQ réévalue une écoute contestée, on "résout" la contestation.
-if (["cq", "formateur"].includes(req.user.role) && score.contested === true) {
+if (score.contested === true && (["cq", "formateur"].includes(req.user.role)
+  || (["referent", "superviseur"].includes(req.user.role) && evaluatorId === currentId && score.contestStatus === "accepted"))) {
   // CQ / Formateur réévalue une écoute contestée => contestation acceptée et clôturée
   score.contested = false;
   score.contestStatus = "accepted";
@@ -1938,7 +1947,7 @@ if (["cq", "formateur"].includes(req.user.role)) {
  */
 router.post(
   "/:id/contest",
-  permit("management", "superviseur", "referent"),
+  permit("pilote", "management", "superviseur", "referent", "cdp"),
   async (req, res) => {
     try {
       const { id } = req.params;
@@ -1955,65 +1964,77 @@ router.post(
           .json({ message: "Évaluation introuvable." });
       }
 
-      // Règles :
-      // - Pilote : peut contester uniquement ses propres évaluations
-      // - Management : peut contester les évaluations des pilotes de sa cellule (si sa cellule est renseignée)
+      // Besoins V3 :
+      // - commentaire obligatoire et objectif ;
+      // - fenêtre de 5 jours ouvrés après l'évaluation (le chef de projet seul peut forcer au-delà) ;
+      // - évaluation d'un CQ / formateur : contestée par l'encadrement, traitée par le CQ (arbitrage) ;
+      // - évaluation d'un référent technique / superviseur : contestable par le pilote ; elle remonte
+      //   d'abord au superviseur (valide / rejette), puis à l'évaluateur qui édite l'évaluation.
       const role = String(req.user.role || "");
       const currentUserId = String(req.user.id || req.user._id);
+      const comment = String(contestComment || "").trim().slice(0, 2000);
+      if (comment.length < 15) {
+        return res.status(400).json({ message: "Le commentaire de contestation est obligatoire : décrivez précisément et objectivement le point contesté (15 caractères minimum).", code: "CONTEST_COMMENT" });
+      }
+      if (score.calibrationSession) return res.status(400).json({ message: "Un calibrage de séance ne peut pas être contesté." });
+      if (score.contested) return res.status(409).json({ message: "Une contestation est déjà en cours sur cette évaluation." });
+      if (score.validatedBySystem) return res.status(409).json({ message: "Évaluation validée par le système : seul l'admin peut la rectifier." });
+      if (role === "pilote" && score.pilotValidated) return res.status(409).json({ message: "Vous avez déjà validé cette évaluation." });
 
-      if (role === "pilote") {
-        const pilotId = String(score.pilot);
-        if (pilotId !== currentUserId) {
-          return res.status(403).json({
-            message: "Vous ne pouvez contester que vos propres évaluations.",
-          });
-        }
+      const evaluatedAt = score.interactionDate || score.createdAt;
+      const forced = role === "cdp" && !isContestOpen(evaluatedAt);
+      if (!isContestOpen(evaluatedAt) && role !== "cdp") {
+        return res.status(403).json({ message: "Délai de contestation dépassé (5 jours ouvrés après l'évaluation). Seul le chef de projet peut forcer la demande.", code: "CONTEST_WINDOW" });
       }
 
+      if (role === "pilote" && String(score.pilot) !== currentUserId) {
+        return res.status(403).json({ message: "Vous ne pouvez contester que vos propres évaluations." });
+      }
       if (role === "management") {
         const manager = await User.findById(currentUserId).select("cell").lean();
         const managerCell = (manager?.cell || "").toString().trim();
         if (managerCell) {
-          const pilot = await User.findById(score.pilot).select("cell").lean();
-          const pilotCell = (pilot?.cell || "").toString().trim();
-          if (pilotCell !== managerCell) {
-            return res.status(403).json({
-              message: "Vous ne pouvez contester que les évaluations de votre cellule.",
-            });
-          }
+          const pilotCell = ((await User.findById(score.pilot).select("cell").lean())?.cell || "").toString().trim();
+          if (pilotCell !== managerCell) return res.status(403).json({ message: "Vous ne pouvez contester que les évaluations de votre cellule." });
         }
-      }
-
-      // Contestation uniquement des évaluations faites par un CQ (champ evaluator)
-      const evaluatorId = score.evaluator ? String(score.evaluator) : "";
-      if (!evaluatorId || !mongoose.Types.ObjectId.isValid(evaluatorId)) {
-        return res.status(400).json({
-          message: "Cette évaluation ne possède pas d'évaluateur valide (CQ).",
-        });
-      }
-      const evaluatorUser = await User.findById(evaluatorId)
-        .select("role name email")
-        .lean();
-      if (!evaluatorUser || !["cq", "formateur"].includes(String(evaluatorUser.role || ""))) {
-        return res.status(400).json({
-          message: "Seules les évaluations réalisées par un CQ peuvent être contestées.",
-        });
-      }
-      if (score.evaluationType === "calibration") {
-        return res.status(400).json({ message: "Un calibrage ne peut pas être contesté." });
       }
       if (role !== "pilote" && !(await isPilotInScope(await getScope(req), score.pilot))) {
         return res.status(403).json({ message: "Évaluation hors de votre périmètre." });
       }
 
+      const evaluatorId = score.evaluator ? String(score.evaluator) : "";
+      if (!evaluatorId || !mongoose.Types.ObjectId.isValid(evaluatorId)) {
+        return res.status(400).json({ message: "Cette évaluation ne possède pas d'évaluateur valide." });
+      }
+      const evaluatorUser = await User.findById(evaluatorId).select("role name email superviseur").lean();
+      const evRole = String(evaluatorUser?.role || "");
+      let flow;
+      if (["referent", "superviseur"].includes(evRole)) flow = "supervisor";
+      else if (["cq", "formateur"].includes(evRole)) flow = "cq";
+      else return res.status(400).json({ message: "Seules les évaluations d'un CQ, d'un formateur, d'un référent technique ou d'un superviseur peuvent être contestées." });
+      if (role === "pilote" && flow !== "supervisor") {
+        return res.status(403).json({ message: "Les évaluations réalisées par un CQ sont contestées par votre encadrement." });
+      }
+
+      // Superviseur chargé de la revue : celui du pilote, à défaut celui du référent évaluateur
+      let reviewer = null;
+      if (flow === "supervisor") {
+        const pilotDoc = await User.findById(score.pilot).select("superviseur").lean();
+        const cand = pilotDoc?.superviseur || (evRole === "referent" ? evaluatorUser?.superviseur : null);
+        if (cand && String(cand) !== evaluatorId) reviewer = cand;
+      }
+
       score.contested = true;
-      score.contestComment = contestComment || "";
+      score.contestComment = comment;
       score.contestedAt = new Date();
-      score.contestStatus = "pending";
+      score.contestStatus = flow === "supervisor" ? "supervisor_review" : "pending";
+      score.contestReviewer = reviewer;
+      score.contestForced = !!forced;
       score.contestedBy = currentUserId;
       score.arbitratedBy = null;
       score.arbitratedAt = null;
       score.arbitrationComment = "";
+      const contestNotifyTarget = flow === "supervisor" ? (reviewer ? String(reviewer) : null) : evaluatorId;
 
       await score.save();
 
@@ -2022,25 +2043,28 @@ router.post(
         .populate("evaluator", "-passwordHash")
         .lean();
 
-            // 🔔 Notifier instantanément le CQ évaluateur
-      try {
-        const notif = await Notification.create({
-          type: "alerte",
-          title: "Évaluation contestée",
-          message: `Une évaluation a été contestée (${score.eps || "EPS"}). Merci de la réévaluer.`,
-          targetAll: false,
-          targetCells: [],
-          targetUsers: [new mongoose.Types.ObjectId(String(evaluatorId))],
-          createdBy: req.user.id || req.user._id,
-          meta: { action: "reevaluate", scoreId: String(score._id) },
-        });
+      await logAudit(req, { action: forced ? "CONTEST_FORCED" : "CONTEST", targetType: "score", targetId: score._id, metadata: { eps: score.eps || "", flow, by: role } }).catch(() => {});
 
-        const io = req.app.get("io");
-        if (io) {
-          const payload = await Notification.findById(notif._id)
-            .populate("createdBy", "name email role")
-            .lean();
-          io.to(`user:${evaluatorId}`).emit("notification:new", payload);
+      // 🔔 Notifier : le superviseur (revue) ou le CQ évaluateur (réévaluation)
+      try {
+        if (contestNotifyTarget) {
+          const notif = await Notification.create({
+            type: "alerte",
+            title: flow === "supervisor" ? "Contestation à examiner" : "Évaluation contestée",
+            message: flow === "supervisor"
+              ? `Contestation de l'évaluation ${score.eps || ""} réalisée par ${evaluatorUser?.name || "un référent"} : merci de la valider ou de la rejeter.`
+              : `Une évaluation a été contestée (${score.eps || "EPS"}). Merci de la réévaluer.`,
+            targetAll: false,
+            targetCells: [],
+            targetUsers: [new mongoose.Types.ObjectId(contestNotifyTarget)],
+            createdBy: req.user.id || req.user._id,
+            meta: { action: flow === "supervisor" ? "review_contest" : "reevaluate", scoreId: String(score._id), view: "contestations" },
+          });
+          const io = req.app.get("io");
+          if (io) {
+            const payload = await Notification.findById(notif._id).populate("createdBy", "name email role").lean();
+            io.to(`user:${contestNotifyTarget}`).emit("notification:new", payload);
+          }
         }
       } catch (e) {
         // ne bloque pas la contestation si la notif échoue
@@ -2084,8 +2108,8 @@ router.post(
       if (String(score.pilot) !== me) {
         return res.status(403).json({ message: "Vous ne pouvez valider que vos propres évaluations." });
       }
-      if (score.evaluationType === "calibration") {
-        return res.status(400).json({ message: "Un calibrage ne se valide pas." });
+      if (score.calibrationSession) {
+        return res.status(400).json({ message: "Un calibrage de séance ne se valide pas." });
       }
       if (score.contested) {
         return res.status(409).json({ message: "Évaluation en cours de contestation : validation impossible." });
@@ -2190,7 +2214,7 @@ router.delete(
  *  - accept : contestation fondée → l'évaluation repasse en réévaluation (le CQ peut la corriger)
  *  - reject : contestation rejetée → l'évaluation reste inchangée
  * ========================================================================= */
-router.post("/:id/arbitrate", permit("cq", "formateur", "admin"), async (req, res) => {
+router.post("/:id/arbitrate", permit("cq", "formateur", "admin", "superviseur", "cdp"), async (req, res) => {
   try {
     if (!mongoose.Types.ObjectId.isValid(req.params.id)) return res.status(400).json({ message: "Identifiant invalide." });
     const decision = String(req.body.decision || "").toLowerCase();
@@ -2201,6 +2225,18 @@ router.post("/:id/arbitrate", permit("cq", "formateur", "admin"), async (req, re
     const score = await Score.findById(req.params.id);
     if (!score) return res.status(404).json({ message: "Évaluation introuvable." });
     const isAdmin = req.user.role === "admin";
+    const role = String(req.user.role || "");
+    // Besoins V3 : revue par le superviseur (évaluations de référent / superviseur)
+    if (score.contested && score.contestStatus === "supervisor_review") {
+      const meId = String(req.user.id || req.user._id);
+      if (!["admin", "superviseur", "cdp"].includes(role)) return res.status(403).json({ message: "Cette contestation doit d'abord être examinée par le superviseur." });
+      if (String(score.evaluator) === meId) return res.status(403).json({ message: "Vous ne pouvez pas examiner une contestation de votre propre évaluation." });
+      if (role === "superviseur" && score.contestReviewer && String(score.contestReviewer) !== meId) return res.status(403).json({ message: "Contestation affectée à un autre superviseur." });
+      if (role !== "admin" && !(await isPilotInScope(await getScope(req), score.pilot))) return res.status(403).json({ message: "Évaluation hors de votre périmètre." });
+    } else if (["superviseur", "cdp"].includes(role)) {
+      return res.status(403).json({ message: "Les contestations d'évaluations CQ sont arbitrées par le CQ ou l'admin." });
+    }
+    const supervisorStage = score.contestStatus === "supervisor_review";
     const alreadyDecided = ["accepted", "rejected"].includes(score.contestStatus);
     if (!score.contested && !(isAdmin && alreadyDecided)) {
       return res.status(400).json({ message: "Cette évaluation n'a pas de contestation en cours." });
@@ -2228,6 +2264,22 @@ router.post("/:id/arbitrate", permit("cq", "formateur", "admin"), async (req, re
       targetId: score._id,
       metadata: { eps: score.eps || "", pilotName: pilot?.name || "", comment, by: req.user.role },
     });
+
+    // Revue du superviseur validée : l'évaluateur doit éditer l'évaluation selon la contestation
+    if (supervisorStage && decision === "accept") {
+      try {
+        const notif = await Notification.create({
+          type: "alerte",
+          title: "Contestation validée par le superviseur",
+          message: `La contestation de l'évaluation ${score.eps || ""} a été validée : merci d'éditer l'évaluation selon la contestation.${comment ? ` — ${comment}` : ""}`,
+          targetUsers: [score.evaluator],
+          createdBy: me,
+          meta: { action: "reevaluate", scoreId: String(score._id) },
+        });
+        const io = req.app.get("io");
+        if (io) io.to(`user:${String(score.evaluator)}`).emit("notification:new", notif.toObject());
+      } catch (_) { /* non bloquant */ }
+    }
 
     // Notifie l'auteur de la contestation
     try {

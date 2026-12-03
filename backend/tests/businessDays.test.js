@@ -1,0 +1,48 @@
+const test = require("node:test");
+const assert = require("node:assert");
+const { addBusinessDays, isContestOpen, autoValidationCutoff, autoValidationDate } = require("../utils/businessDays");
+
+const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+test("5 jours ouvrés après un lundi = lundi suivant", () => {
+  assert.strictEqual(ymd(addBusinessDays(new Date(2026, 10, 30, 10), 5)), "2026-12-07"); // lun. 30/11 → lun. 07/12
+});
+test("5 jours ouvrés après un jeudi saute le week-end", () => {
+  assert.strictEqual(ymd(addBusinessDays(new Date(2026, 11, 3, 10), 5)), "2026-12-10"); // jeu. 03/12 → jeu. 10/12
+});
+test("départ un samedi : compte à partir du lundi", () => {
+  assert.strictEqual(ymd(addBusinessDays(new Date(2026, 11, 5, 10), 1)), "2026-12-07"); // sam. → lun.
+});
+test("fenêtre de contestation", () => {
+  const evalDate = new Date(2026, 11, 3, 10); // jeudi
+  assert.ok(isContestOpen(evalDate, new Date(2026, 11, 10, 9)));
+  assert.ok(!isContestOpen(evalDate, new Date(2026, 11, 10, 11)));
+});
+test("validation automatique : 7 jours ouvrés", () => {
+  const created = new Date(2026, 11, 1, 9); // mardi
+  assert.strictEqual(ymd(autoValidationDate(created)), "2026-12-10");
+  const cutoff = autoValidationCutoff(new Date(2026, 11, 10, 9, 0, 1));
+  assert.ok(created <= cutoff, "une fiche du 01/12 est validée le 10/12");
+  assert.ok(new Date(2026, 11, 2, 9) > cutoff, "une fiche du 02/12 ne l'est pas encore");
+});
+
+test("validation automatique : requête sur les bons critères", async () => {
+  const Score = require("../models/Score");
+  const Coaching = require("../models/Coaching");
+  const settings = require("../utils/settings");
+  const calls = [];
+  const origS = Score.updateMany, origC = Coaching.updateMany, origG = settings.getSetting;
+  Score.updateMany = async (q, u) => { calls.push(["score", q, u]); return { modifiedCount: 2 }; };
+  Coaching.updateMany = async (q, u) => { calls.push(["coaching", q, u]); return { modifiedCount: 1 }; };
+  settings.getSetting = async () => true;
+  delete require.cache[require.resolve("../utils/autoValidate")];
+  const { runAutoValidation } = require("../utils/autoValidate");
+  const r = await runAutoValidation(new Date(2026, 11, 10, 9));
+  Score.updateMany = origS; Coaching.updateMany = origC; settings.getSetting = origG;
+  assert.deepStrictEqual(r, { scores: 2, coachings: 1 });
+  const [, q, u] = calls[0];
+  assert.strictEqual(q.calibrationSession, null);
+  assert.deepStrictEqual(q.contested, { $ne: true });
+  assert.strictEqual(u.$set.validatedBySystem, true);
+  assert.strictEqual(calls[1][2].$set.validatedBySystem, true);
+});

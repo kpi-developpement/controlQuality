@@ -28,6 +28,8 @@ const CoachingSchema = new mongoose.Schema(
     pilotAcknowledged: { type: Boolean, default: false },
     pilotComment: { type: String, default: "" },
     pilotAcknowledgedAt: { type: Date, default: null },
+    // Validation automatique après 7 jours ouvrés (besoins V3)
+    validatedBySystem: { type: Boolean, default: false },
   },
   { timestamps: true }
 );

@@ -117,6 +117,8 @@ mongoose
   .then(() => {
     console.log("✅ MongoDB connectée");
     require("./utils/ensureReferentials").ensureReferentials();
+    // Besoins V3 : validation automatique des fiches non validées après 7 jours ouvrés
+    require("./utils/autoValidate").scheduleAutoValidation(io);
     server.listen(PORT, () => {
       console.log(`🚀 Serveur lancé sur le port ${PORT}`);
     });

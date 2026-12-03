@@ -9,6 +9,7 @@ const pct = (v) => (typeof v === "number" ? `${Math.round(v)}%` : "—");
 const ROLE_LABEL = { referent: "Référent", superviseur: "Superviseur", management: "Management", pilote: "Pilote", cdp: "Chef de projet", cq: "CQ", formateur: "Formateur", admin: "Admin" };
 
 const TABS = [
+  { key: "supervisor_review", label: "Avis du superviseur", icon: "users", tone: "warning" },
   { key: "", label: "En attente", icon: "clock", tone: "warning" },
   { key: "accepted", label: "Acceptées · à réévaluer", icon: "checkCircle", tone: "success" },
   { key: "rejected", label: "Rejetées", icon: "xCircle", tone: "danger" },
@@ -18,6 +19,7 @@ const TABS = [
 function StatusBadge({ s }) {
   if (s.contestStatus === "accepted") return <span className="badge badge--success">Acceptée</span>;
   if (s.contestStatus === "rejected") return <span className="badge badge--danger">Rejetée</span>;
+  if (s.contestStatus === "supervisor_review") return <span className="badge badge--warning">Avis du superviseur</span>;
   return <span className="badge badge--warning">En attente</span>;
 }
 
@@ -29,6 +31,11 @@ export default function ContestationsPage() {
   const role = user.role || "";
   const canArbitrate = ["cq", "formateur", "admin"].includes(role);
   const canReevaluate = ["cq", "formateur"].includes(role);
+  // Besoins V3 : revue des contestations d'évaluations de référent / superviseur
+  const canReview = ["superviseur", "cdp", "admin"].includes(role);
+  const myId = String(user._id || user.id || "");
+  const isMyEval = (s) => ["referent", "superviseur"].includes(role) && String(s.evaluator?._id || s.evaluator || "") === myId;
+  const showActions = canArbitrate || canReevaluate || canReview || ["referent", "superviseur"].includes(role);
 
   const [tab, setTab] = useState("");
   const [rows, setRows] = useState([]);
@@ -92,7 +99,7 @@ export default function ContestationsPage() {
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", gap: 16, flexWrap: "wrap", marginBottom: 18 }}>
         <div>
           <div className="page-title"><Ico n="alert" /> Contestations</div>
-          <div>{canArbitrate ? "Arbitrez les contestations : acceptez (réévaluation) ou rejetez avec un motif." : "Suivi des contestations de votre périmètre."}</div>
+          <div>{canArbitrate ? "Arbitrez les contestations : acceptez (réévaluation) ou rejetez avec un motif." : canReview ? "Examinez les contestations des évaluations de référents / superviseurs : validez (l'évaluateur corrige) ou rejetez." : "Suivi des contestations de votre périmètre."}</div>
         </div>
         <button className="btn btn--ghost btn--sm" onClick={load} disabled={loading}><Ico n="refresh" /> Actualiser</button>
       </div>
@@ -123,7 +130,7 @@ export default function ContestationsPage() {
             <thead>
               <tr>
                 <th>Contestée le</th><th>Agent</th><th>EPS</th><th>Évaluateur</th><th>Note</th><th>Contestée par</th><th>Motif</th><th>Statut</th><th>Décision</th>
-                {(canArbitrate || canReevaluate) && <th style={{ textAlign: "right" }}>Actions</th>}
+                {showActions && <th style={{ textAlign: "right" }}>Actions</th>}
               </tr>
             </thead>
             <tbody>
@@ -144,9 +151,18 @@ export default function ContestationsPage() {
                   <td style={{ minWidth: 180, maxWidth: 260, fontSize: "0.8rem" }}>
                     {s.arbitratedBy?.name ? <><b>{s.arbitratedBy.name}</b> · {fmtDate(s.arbitratedAt)}<div style={{ color: "var(--muted)" }}>{s.arbitrationComment}</div></> : <span style={{ color: "var(--muted)" }}>—</span>}
                   </td>
-                  {(canArbitrate || canReevaluate) && (
+                  {showActions && (
                     <td style={{ textAlign: "right", whiteSpace: "nowrap" }}>
                       <div style={{ display: "inline-flex", gap: 6 }}>
+                        {canReview && s.contestStatus === "supervisor_review" && !isMyEval(s) && (
+                          <>
+                            <button className="btn btn--sm" onClick={() => openDecision(s, "accept")}><Ico n="check" /> Valider</button>
+                            <button className="btn btn--ghost btn--sm" style={{ color: "var(--danger)" }} onClick={() => openDecision(s, "reject")}><Ico n="x" /> Rejeter</button>
+                          </>
+                        )}
+                        {isMyEval(s) && s.contestStatus === "accepted" && s.contested && (
+                          <button className="btn btn--sm" onClick={() => reevaluate(s._id)}><Ico n="pencil" /> Éditer l'évaluation</button>
+                        )}
                         {canArbitrate && (s.contestStatus === "pending" || !s.contestStatus) && (
                           <>
                             <button className="btn btn--sm" onClick={() => openDecision(s, "accept")}><Ico n="check" /> Accepter</button>

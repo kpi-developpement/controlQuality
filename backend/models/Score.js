@@ -49,7 +49,12 @@ const ScoreSchema = new mongoose.Schema(
     // contest workflow (existing)
     contested: { type: Boolean, default: false },
     // Arbitrage des contestations (CQ / Formateur / Admin)
-    contestStatus: { type: String, enum: ["", "pending", "accepted", "rejected"], default: "" },
+    // supervisor_review : contestation d'une évaluation de référent / superviseur, en attente du superviseur (besoins V3)
+    contestStatus: { type: String, enum: ["", "supervisor_review", "pending", "accepted", "rejected"], default: "" },
+    contestReviewer: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    contestForced: { type: Boolean, default: false }, // contestation hors délai forcée par le chef de projet
+    // Validation automatique après 7 jours ouvrés (besoins V3) : seul l'admin peut ensuite rectifier
+    validatedBySystem: { type: Boolean, default: false },
     contestedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     arbitratedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     arbitratedAt: { type: Date, default: null },
