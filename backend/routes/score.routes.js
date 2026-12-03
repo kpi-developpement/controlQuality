@@ -37,6 +37,7 @@ const { getScope, pilotScopeClause, andClause, isPilotInScope, perimeterUserIds 
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const { isContestOpen } = require("../utils/businessDays");
+const { sendMailLater } = require("../utils/mailer");
 const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -515,6 +516,25 @@ if (gridTypeForSave === "presence") {
 
       if (populated) {
         populated.compliancePercent = computeCompliancePercent(populated, grid);
+      }
+
+      // ✉️ Besoins V3 : e-mail à l'agent évalué ou calibré (jamais pour une séance de calibrage)
+      if (populated?.pilot?.email && !sessionDoc) {
+        const isCal = evalType === "calibration";
+        const pct = Number(populated.compliancePercent);
+        sendMailLater({
+          to: populated.pilot.email,
+          subject: isCal ? "Kyntus CQ — vous avez été calibré(e)" : "Kyntus CQ — nouvelle évaluation",
+          title: isCal ? "Nouveau calibrage" : "Nouvelle évaluation",
+          intro: `Bonjour ${populated.pilot.name || ""}, ${populated.evaluator?.name || "un évaluateur"} a réalisé ${isCal ? "un calibrage" : "une évaluation"} sur l'un de vos dossiers. Consultez-la dans Kyntus CQ pour la valider (ou la contester si besoin).`,
+          rows: [
+            ["Dossier évalué", populated.eps || ""],
+            ["Date de l'appel", populated.callDate ? new Date(populated.callDate).toLocaleDateString("fr-FR", { timeZone: "Europe/Paris" }) : ""],
+            ["Score", Number.isFinite(pct) ? `${pct.toFixed(1)} %` : ""],
+            ["Évaluateur", populated.evaluator?.name || ""],
+          ],
+          cta: isCal ? "Voir mon calibrage" : "Voir mon évaluation",
+        });
       }
 
       // 🔔 Realtime push for CQ/Management dashboards & lists

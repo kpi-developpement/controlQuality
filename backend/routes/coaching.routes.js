@@ -153,6 +153,18 @@ router.post("/", permit("cq", "management", "admin", "formateur", "superviseur")
       .populate("coach", "-passwordHash")
       .lean();
 
+    // ✉️ Besoins V3 : e-mail à l'agent coaché
+    if (populated?.pilot?.email) {
+      require("../utils/mailer").sendMailLater({
+        to: populated.pilot.email,
+        subject: "Kyntus CQ — nouveau coaching",
+        title: "Nouveau coaching",
+        intro: `Bonjour ${populated.pilot.name || ""}, ${populated.coach?.name || "votre coach"} vous a créé un coaching. Consultez-le dans Kyntus CQ et validez-le.`,
+        rows: [["Objet", subject], ["Plan d'action", populated.actionPlan || ""], ["Coach", populated.coach?.name || ""]],
+        cta: "Voir mon coaching",
+      });
+    }
+
     // Notify pilot of new coaching
     try {
       const Notification = require("../models/Notification");
