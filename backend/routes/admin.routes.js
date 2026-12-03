@@ -113,6 +113,12 @@ function pickScopeFields(body) {
     const arr = Array.isArray(body.extraCells) ? body.extraCells : String(body.extraCells || "").split(",");
     out.extraCells = [...new Set(arr.map((c) => String(c || "").trim()).filter(Boolean))].slice(0, 50);
   }
+  for (const k of ["extraProjects", "extraContracts"]) {
+    if (body[k] !== undefined) {
+      const arr = Array.isArray(body[k]) ? body[k] : String(body[k] || "").split(",");
+      out[k] = [...new Set(arr.map((c) => String(c || "").trim()).filter(Boolean))].slice(0, 50);
+    }
+  }
   if (body.poles !== undefined) {
     const arr = Array.isArray(body.poles) ? body.poles : String(body.poles || "").split(",");
     out.poles = [...new Set(arr.map((c) => String(c || "").trim()).filter(Boolean))].slice(0, 50);
@@ -127,7 +133,7 @@ function pickScopeFields(body) {
     if (!EDIT_SCOPES.includes(v)) throw Object.assign(new Error("Périmètre de modification invalide."), { status: 400 });
     out.editScope = v;
   }
-  for (const k of ["referent", "superviseur"]) {
+  for (const k of ["referent", "superviseur", "cdp"]) {
     if (body[k] === undefined) continue;
     const v = body[k] ? String(body[k]) : "";
     if (v && !mongoose.Types.ObjectId.isValid(v)) throw Object.assign(new Error("Responsable hiérarchique invalide."), { status: 400 });
@@ -146,6 +152,40 @@ async function validateHierarchy(fields) {
     const r = await User.findById(fields.superviseur).select("role").lean();
     if (!r || r.role !== "superviseur") throw Object.assign(new Error("Le superviseur choisi n'a pas le rôle Superviseur."), { status: 400 });
   }
+  if (fields.cdp) {
+    const r = await User.findById(fields.cdp).select("role").lean();
+    if (!r || r.role !== "cdp") throw Object.assign(new Error("Le chef de projet choisi n'a pas le rôle Chef de projet."), { status: 400 });
+  }
+}
+
+/**
+ * Besoins V3 : tout utilisateur (hors admin) est rattaché à Contrat > Projet > Cellule.
+ * Le projet doit appartenir au contrat et la cellule au projet quand le référentiel le précise.
+ */
+async function requireAffectation({ role, contract, project, cell }) {
+  if (role === "admin") return;
+  const c = String(contract || "").trim();
+  const p = String(project || "").trim();
+  const ce = String(cell || "").trim();
+  if (!c || !p || !ce) throw Object.assign(new Error("Affectation obligatoire : contrat, projet et cellule."), { status: 400 });
+  const Project = require("../models/Project");
+  const norm = (x) => String(x || "").trim().toLowerCase();
+  const pr = await Project.findOne({ name: p }).select("contract").lean();
+  if (pr && pr.contract && norm(pr.contract) !== norm(c)) throw Object.assign(new Error(`Le projet « ${p} » appartient au contrat « ${pr.contract} ».`), { status: 400 });
+  const cl = await Cell.findOne({ name: ce }).select("project contract").lean();
+  if (cl && cl.project && norm(cl.project) !== norm(p)) throw Object.assign(new Error(`La cellule « ${ce} » appartient au projet « ${cl.project} ».`), { status: 400 });
+  if (cl && !cl.project && cl.contract && norm(cl.contract) !== norm(c)) throw Object.assign(new Error(`La cellule « ${ce} » appartient au contrat « ${cl.contract} ».`), { status: 400 });
+}
+
+/** Import : responsable désigné par e-mail, nom ou identifiant. */
+async function resolvePersonRef(value, role) {
+  const v = String(value === undefined || value === null ? "" : value).trim();
+  if (!v) return undefined;
+  if (/^[a-f0-9]{24}$/i.test(v)) return v;
+  const escaped = v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const u = await User.findOne({ role, $or: [{ email: v.toLowerCase() }, { name: new RegExp(`^\\s*${escaped}\\s*$`, "i") }] }).select("_id").lean();
+  if (!u) throw Object.assign(new Error(`Responsable introuvable : « ${v} »`), { status: 400 });
+  return String(u._id);
 }
 
 async function scopedUserQuery(req, base) {
@@ -232,7 +272,11 @@ router.post(
         return res.status(400).json({ message: "Rôle invalide." });
       }
       let scopeFields;
-      try { scopeFields = pickScopeFields(req.body); await validateHierarchy(scopeFields); }
+      try {
+        scopeFields = pickScopeFields(req.body);
+        await validateHierarchy(scopeFields);
+        await requireAffectation({ role, contract: scopeFields.contract, project: scopeFields.project, cell });
+      }
       catch (e) { return res.status(e.status || 400).json({ message: e.message }); }
 
       const existing = await User.findOne({ email });
@@ -430,6 +474,19 @@ router.post(
           try { bulkScope = pickScopeFields({ project: raw.project, contract: raw.contract }); } catch { bulkScope = {}; }
           if (bulkScope.project === "") delete bulkScope.project;
           if (bulkScope.contract === "") delete bulkScope.contract;
+          // Besoins V3 : mêmes colonnes que le tableau (responsables par e-mail ou nom) et affectation obligatoire
+          try {
+            const ref = await resolvePersonRef(raw.referent, "referent");
+            const sup = await resolvePersonRef(raw.superviseur, "superviseur");
+            const cdp = await resolvePersonRef(raw.cdp ?? raw.chefDeProjet, "cdp");
+            if (ref) bulkScope.referent = ref;
+            if (sup) bulkScope.superviseur = sup;
+            if (cdp) bulkScope.cdp = cdp;
+            if (VALID_ROLES.includes(role)) await requireAffectation({ role, contract: bulkScope.contract, project: bulkScope.project, cell });
+          } catch (e) {
+            errors.push({ entry: { ...raw, password: undefined }, error: e.message });
+            continue;
+          }
 
           if (!name || !email || !password || !role) {
             errors.push({
@@ -463,6 +520,7 @@ router.post(
             active: true,
             cell: cell || "",
             ...bulkScope,
+            ...(raw.active !== undefined && String(raw.active).trim() !== "" ? { active: !["0", "false", "non", "inactif", "no"].includes(String(raw.active).trim().toLowerCase()) } : {}),
           });
 
           created.push({
@@ -596,7 +654,19 @@ router.patch(
       if (role !== undefined && !VALID_ROLES.includes(update.role)) {
         return res.status(400).json({ message: "Rôle invalide." });
       }
-      try { const sf = pickScopeFields(req.body); await validateHierarchy(sf); Object.assign(update, sf); }
+      try {
+        const sf = pickScopeFields(req.body);
+        await validateHierarchy(sf);
+        Object.assign(update, sf);
+        // Affectation Contrat > Projet > Cellule : vérifiée dès qu'un de ces champs (ou le rôle) change
+        if (["contract", "project", "cell", "role"].some((k) => req.body[k] !== undefined)) {
+          const cur = await User.findById(id).select("role contract project cell").lean();
+          if (cur) {
+            const merged = { ...cur, ...update };
+            await requireAffectation({ role: merged.role, contract: merged.contract, project: merged.project, cell: merged.cell });
+          }
+        }
+      }
       catch (e) { return res.status(e.status || 400).json({ message: e.message }); }
 
       if (password && password.trim().length > 0) {

@@ -5,7 +5,6 @@ import MultiSelect from "../../components/MultiSelect.jsx";
 import { VISIBILITY_SCOPES, EDIT_SCOPES, ROLE_LABELS, resetClosureCodesCache } from "../../utils/evalMeta.js";
 import Select from "../../ui/Select.jsx";
 import ObjectivesEditor from "./ObjectivesEditor.jsx";
-import ContractTree from "./ContractTree.jsx";
 
 const ROLE_OPTS = Object.entries(ROLE_LABELS).filter(([k]) => k !== "admin").map(([value, label]) => ({ value, label }));
 const SAMPLE_OPTS = [
@@ -124,15 +123,7 @@ export default function QualitySettingsView() {
     setTargets(Array.isArray(t.data) ? t.data : []);
   };
   useEffect(() => { loadAll(); }, []);
-  // Après un changement de référentiel : seuls projets et contrats sont rechargés (pas toute la page)
-  const loadRefs = async () => {
-    const [p, k] = await Promise.all([
-      api.get("/referentials/projects", { params: { active: "true" } }).catch(() => ({ data: [] })),
-      api.get("/referentials/contracts", { params: { active: "true" } }).catch(() => ({ data: [] })),
-    ]);
-    setProjects(Array.isArray(p.data) ? p.data : []);
-    setContracts(Array.isArray(k.data) ? k.data : []);
-  };
+
   const projectsOf = (contract) => (contract && contract !== "__keep" ? projects.filter((p) => !p.contract || p.contract === contract) : projects);
 
   async function save(patch) {
@@ -251,7 +242,6 @@ export default function QualitySettingsView() {
         <UsersTable users={filteredUsers} selected={selected} setSelected={setSelected} />
       </Card>
 
-      <ContractTree onChanged={loadRefs} />
       <RefList title="Codes de clôture" path="closure-codes" fields={[{ key: "code", label: "Code" }, { key: "label", label: "Libellé" }, { key: "contract", label: "Contrat (vide = tous)" }]} onChanged={resetClosureCodesCache} />
 
       {d && settings && (

@@ -330,3 +330,19 @@ html.kcq-paused .ico-dot::after,html.perf-lite .ico-dot::after{animation:none;op
 .filters-card label:has(> input[type="checkbox"]),.filters-card label:has(> input[type="radio"]){text-transform:none !important;letter-spacing:0;font-size:0.84rem;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .person__sub{max-width:220px}
 .cell-sub{font-family:var(--font-body,inherit);font-weight:500}
+
+/* ===== Panneau Admin (besoins V3) ===== */
+.users-filters{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));gap:10px;margin-bottom:14px;align-items:end}
+@media (max-width:1200px){.users-filters{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:700px){.users-filters{grid-template-columns:1fr}}
+.aff{display:grid;gap:8px}
+.aff__chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.aff__hint{font-size:0.74rem;color:var(--muted)}
+@media (max-width:700px){.aff__chain{grid-template-columns:1fr}}
+.struct-form{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;align-items:end;margin-bottom:16px}
+@media (max-width:1100px){.struct-form{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.struct-group{border:1px solid var(--v9-line);border-radius:16px;padding:12px 14px;background:color-mix(in srgb,var(--primary) 3%,var(--panel))}
+.struct-group__title{display:flex;align-items:center;gap:8px;font-family:var(--font-display);font-weight:700;font-size:1.02rem;margin-bottom:10px}
+.struct-group__title svg{color:var(--primary)}
+.struct-sub{border-left:2px solid color-mix(in srgb,var(--primary) 30%,transparent);padding-left:12px;margin:6px 0 12px}
+.struct-sub__title{display:flex;align-items:center;gap:6px;font-weight:700;font-size:0.88rem;margin-bottom:8px;color:var(--text-secondary)}

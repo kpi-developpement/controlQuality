@@ -47,6 +47,9 @@ const userSchema = new mongoose.Schema(
     contract: { type: String, default: "", trim: true },
     // Cellules supplémentaires autorisées explicitement ("sauf autorisation spécifique")
     extraCells: { type: [String], default: [] },
+    // Besoins V3 : projets / contrats supplémentaires (multisélection, le champ principal reste project / contract)
+    extraProjects: { type: [String], default: [] },
+    extraContracts: { type: [String], default: [] },
     // Pôle(s) = activité(s) affectée(s) (Superviseur, Référent technique). Vide = activités de ses cellules.
     poles: { type: [String], default: [] },
     // Périmètre de consultation : "" = valeur par défaut du rôle
@@ -67,6 +70,8 @@ const userSchema = new mongoose.Schema(
     // ---- Hiérarchie : pilote → référent technique → superviseur ----
     referent: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
     superviseur: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
+    // Besoins V3 : chef de projet de rattachement
+    cdp: { type: mongoose.Schema.Types.ObjectId, ref: "User", default: null },
 
     assignedGrids: [
       {

@@ -6,6 +6,10 @@ import { exportToXlsx } from "./components/exportXlsx.js";
 import { useToast } from "../../toast/ToastProvider.jsx";
 import { VISIBILITY_SCOPES, EDIT_SCOPES, ROLE_LABELS } from "../../utils/evalMeta.js";
 import Ico from "../../ui/Ico.jsx";
+import AffectationFields from "./AffectationFields.jsx";
+import ContractTree from "./ContractTree.jsx";
+import { EMPTY_AFFECTATION, affectationError, affectationPayload } from "../../utils/affectation.js";
+import MultiSelect from "../../components/MultiSelect.jsx";
 import Select from "../../ui/Select.jsx";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
 
@@ -90,6 +94,10 @@ export default function UsersStructuresView() {
   const [q, setQ] = useState("");
   const [role, setRole] = useState("all");
   const [active, setActive] = useState("all");
+  // Filtres du tableau Collaborateurs (besoins V3)
+  const [fContract, setFContract] = useState([]);
+  const [fProject, setFProject] = useState([]);
+  const [fCell, setFCell] = useState([]);
   const [page, setPage] = useState(1);
 
   // add user
@@ -98,16 +106,10 @@ export default function UsersStructuresView() {
   const [password, setPasswordValue] = useState("");
   const [newRole, setNewRole] = useState("cq");
   // Cellules : la 1re sélectionnée = cellule principale, les suivantes = cellules supplémentaires autorisées
-  const [cellSelection, setCellSelection] = useState([]);
   // Contrat Orange : périmètre du nouveau profil
-  const [newProject, setNewProject] = useState("");
-  const [newContract, setNewContract] = useState("");
   const [newVisibility, setNewVisibility] = useState("");
   const [newEditScope, setNewEditScope] = useState("");
-  const [newReferent, setNewReferent] = useState("");
-  const [newSuperviseur, setNewSuperviseur] = useState("");
-  const referentsList = useMemo(() => users.filter((u) => u.role === "referent" && u.active !== false), [users]);
-  const superviseursList = useMemo(() => users.filter((u) => u.role === "superviseur" && u.active !== false), [users]);
+  const [newAff, setNewAff] = useState(EMPTY_AFFECTATION);
   const nameById = useMemo(() => new Map(users.map((u) => [String(u._id), u.name])), [users]);
   const byIdName = (id) => nameById.get(String(id?._id || id || "")) || "";
   const [projects, setProjects] = useState([]);
@@ -178,15 +180,38 @@ export default function UsersStructuresView() {
         if (active === "inactive" && isActive) return false;
       }
 
+      const norm = (x) => String(x || "").trim().toLowerCase();
+      const hit = (sel, vals) => !sel.length || vals.some((v) => sel.some((x) => norm(x) === norm(v)));
+      if (!hit(fContract, [u.contract, ...(u.extraContracts || [])])) return false;
+      if (!hit(fProject, [u.project, ...(u.extraProjects || [])])) return false;
+      if (!hit(fCell, [u.cell, ...(u.extraCells || [])])) return false;
+
       if (!qq) return true;
       const t = `${safeStr(u.name)} ${safeStr(u.email)} ${safeStr(u.role)} ${safeStr(u.cell)} ${safeStr(u.project)} ${safeStr(u.contract)}`.toLowerCase();
       return t.includes(qq);
     });
-  }, [users, q, role, active]);
+  }, [users, q, role, active, fContract, fProject, fCell]);
 
   useEffect(() => {
     setPage(1);
-  }, [q, role, active]);
+  }, [q, role, active, fContract, fProject, fCell]);
+
+  // Structures : cellules regroupées par contrat puis par projet (besoins V3)
+  const cellsByContract = useMemo(() => {
+    const projContract = new Map(projects.map((p) => [String(p.name).toLowerCase(), p.contract || ""]));
+    const tree = new Map();
+    for (const c of cells) {
+      const ctr = c.contract || projContract.get(String(c.project || "").toLowerCase()) || "Sans contrat";
+      const proj = c.project || "Sans projet";
+      if (!tree.has(ctr)) tree.set(ctr, new Map());
+      const t = tree.get(ctr);
+      if (!t.has(proj)) t.set(proj, []);
+      t.get(proj).push(c);
+    }
+    const sortKeys = (a, b) => (a.startsWith("Sans ") ? 1 : b.startsWith("Sans ") ? -1 : a.localeCompare(b, "fr"));
+    return [...tree.entries()].sort(([a], [b]) => sortKeys(a, b))
+      .map(([k, m]) => [k, [...m.entries()].sort(([a], [b]) => sortKeys(a, b)).map(([p, l]) => [p, l.sort((x, y) => String(x.name).localeCompare(String(y.name), "fr"))])]);
+  }, [cells, projects]);
 
   const pageRows = useMemo(() => {
     const start = (page - 1) * PAGE_SIZE;
@@ -197,31 +222,24 @@ export default function UsersStructuresView() {
   const createUser = async (e) => {
     e?.preventDefault?.();
     if (!name.trim() || !email.trim() || !password.trim()) return;
-
-    await axios.post("/admin/users", {
-      name: name.trim(),
-      email: email.trim(),
-      password: password.trim(),
-      role: newRole,
-      cell: cellSelection[0] || "",
-      extraCells: cellSelection.slice(1),
-      project: newProject,
-      contract: newContract,
-      visibilityScope: newVisibility,
-      editScope: newEditScope,
-      referent: newRole === "pilote" ? newReferent || null : null,
-      superviseur: ["pilote", "referent"].includes(newRole) ? newSuperviseur || null : null,
-    });
-    setNewReferent("");
-    setNewSuperviseur("");
-
+    const affErr = affectationError(newRole, newAff);
+    if (affErr) { toast.error(affErr); return; }
+    try {
+      await axios.post("/admin/users", {
+        name: name.trim(),
+        email: email.trim(),
+        password: password.trim(),
+        role: newRole,
+        ...affectationPayload(newRole, newAff),
+        visibilityScope: newVisibility,
+        editScope: newEditScope,
+      }, { toastSuccessMessage: "Utilisateur créé" });
+    } catch { return; }
     setName("");
     setEmail("");
     setPasswordValue("");
     setNewRole("cq");
-    setCellSelection([]);
-    setNewProject("");
-    setNewContract("");
+    setNewAff(EMPTY_AFFECTATION);
     setNewVisibility("");
     setNewEditScope("");
     await load();
@@ -230,21 +248,20 @@ export default function UsersStructuresView() {
   const upsertUser = async () => {
     if (!editing?._id) return;
 
-    await axios.patch(`/admin/users/${editing._id}`, {
-      name: editing.name,
-      email: editing.email,
-      role: editing.role,
-      cell: editing.cell,
-      active: editing.active,
-      project: editing.project || "",
-      contract: editing.contract || "",
-      visibilityScope: editing.visibilityScope || "",
-      editScope: editing.editScope || "",
-      extraCells: Array.isArray(editing.extraCells) ? editing.extraCells : [],
-      referent: editing.role === "pilote" ? (editing.referent || null) : null,
-      superviseur: ["pilote", "referent"].includes(editing.role) ? (editing.superviseur || null) : null,
-      poles: ["superviseur", "referent"].includes(editing.role) && Array.isArray(editing.poles) ? editing.poles : [],
-    });
+    const affErr = affectationError(editing.role, editing);
+    if (affErr) { toast.error(affErr); return; }
+    try {
+      await axios.patch(`/admin/users/${editing._id}`, {
+        name: editing.name,
+        email: editing.email,
+        role: editing.role,
+        active: editing.active,
+        ...affectationPayload(editing.role, editing),
+        visibilityScope: editing.visibilityScope || "",
+        editScope: editing.editScope || "",
+        poles: ["superviseur", "referent"].includes(editing.role) && Array.isArray(editing.poles) ? editing.poles : [],
+      }, { toastSuccessMessage: "Utilisateur mis à jour" });
+    } catch { return; }
 
     setEditing(null);
     await load();
@@ -296,9 +313,10 @@ export default function UsersStructuresView() {
     for (const line of lines) {
       const sep = line.includes(";") ? ";" : ",";
       const parts = line.split(sep).map((x) => x.trim());
-      const [n, em, pw, rl, cl, pj, ct] = parts;
+      // Besoins V3 : mêmes colonnes que le tableau Collaborateurs
+      const [n, em, pw, rl, ct, pj, cl, ref, sup, cdp, st] = parts;
       if (!n || !em || !pw || !rl) continue;
-      out.push({ name: n, email: em, password: pw, role: rl, cell: cl || "", project: pj || "", contract: ct || "" });
+      out.push({ name: n, email: em, password: pw, role: rl, contract: ct || "", project: pj || "", cell: cl || "", referent: ref || "", superviseur: sup || "", cdp: cdp || "", active: st || "" });
     }
     return out;
   };
@@ -325,6 +343,17 @@ export default function UsersStructuresView() {
     setBulkText("");
   };
 
+  const downloadBulkTemplate = async () => {
+    const XLSX = (await import("xlsx")).default || (await import("xlsx"));
+    const ws = XLSX.utils.json_to_sheet([{
+      Nom: "DUPONT Marie", Email: "marie.dupont@kyntus.com", "Mot de passe": "Pass123!", Rôle: "Pilote",
+      Contrat: "Bytel", Projet: "Tisseo", Cellule: "BTE", "Référent technique": "", Superviseur: "", "Chef de projet": "", État: "Actif",
+    }]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Collaborateurs");
+    XLSX.writeFile(wb, "Modele_import_collaborateurs.xlsx");
+  };
+
   // ---------- Bulk import (Excel upload) ----------
   const handleBulkFileChange = async (e) => {
     const file = e?.target?.files?.[0];
@@ -349,15 +378,19 @@ export default function UsersStructuresView() {
         .map((r) => {
           const obj = {};
           for (const k of Object.keys(r || {})) obj[k.toString().trim().toLowerCase()] = r[k];
-          const n = safeStr(obj.name || obj.nom || obj.username || obj.user || "");
-          const em = safeStr(obj.email || obj.mail || "");
-          const pw = safeStr(obj.password || obj.motdepasse || obj.mdp || "");
-          const rl = safeStr(obj.role || obj.rôle || "");
-          const cl = safeStr(obj.cell || obj.cellule || "");
-          const pj = safeStr(obj.project || obj.projet || "");
-          const ct = safeStr(obj.contract || obj.contrat || "");
+          const pick = (...keys) => safeStr(keys.map((k) => obj[k]).find((x) => x !== undefined && x !== "") || "");
+          const n = pick("nom", "name", "collaborateur", "username", "user");
+          const em = pick("email", "e-mail", "mail");
+          const pw = pick("mot de passe", "password", "motdepasse", "mdp");
+          const rl = pick("rôle", "role");
           if (!n || !em || !pw || !rl) return null;
-          return { name: n, email: em, password: pw, role: rl, cell: cl || "", project: pj, contract: ct };
+          return {
+            name: n, email: em, password: pw, role: rl,
+            contract: pick("contrat", "contract"), project: pick("projet", "project"), cell: pick("cellule", "cell"),
+            referent: pick("référent technique", "referent technique", "référent", "referent"),
+            superviseur: pick("superviseur", "supervisor"), cdp: pick("chef de projet", "cdp"),
+            active: pick("état", "etat", "actif", "active"),
+          };
         })
         .filter(Boolean);
 
@@ -368,7 +401,7 @@ export default function UsersStructuresView() {
     } catch (err) {
       // eslint-disable-next-line no-console
       console.error(err);
-      alert("Import Excel impossible. Vérifie le format (colonnes: name, email, password, role, cell).");
+      alert("Import Excel impossible. Utilisez le modèle (colonnes : Nom, Email, Mot de passe, Rôle, Contrat, Projet, Cellule, Référent technique, Superviseur, Chef de projet, État).");
     } finally {
       setIsBulkUploading(false);
     }
@@ -376,6 +409,10 @@ export default function UsersStructuresView() {
 
   // ---------- Cells actions ----------
   const createCell = async () => {
+    if (!cellContract || !cellProject) {
+      toast.error("Choisissez le contrat puis le projet de la nouvelle cellule.");
+      return;
+    }
     if (!cellName.trim()) {
       toast.error("Saisissez d'abord le nom de la nouvelle cellule.");
       cellNameRef.current?.focus();
@@ -466,74 +503,45 @@ export default function UsersStructuresView() {
 
   return (
     <>
-      <Card
-        title="Collaborateurs"
-        right={
-          <div style={{ display: "flex", gap: "0.5rem", flexWrap: "wrap", alignItems: "center" }}>
-            <input
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-              placeholder="Recherche…"
-              style={{
-                padding: "0.45rem 0.7rem",
-                borderRadius: "999px",
-                border: "1px solid var(--border-strong)",
-                background: "var(--panel)",
-                color: "var(--text)",
-                minWidth: 220,
-              }}
-            />
-
-            <Select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              style={{
-                padding: "0.45rem 0.7rem",
-                borderRadius: "999px",
-                border: "1px solid var(--border-strong)",
-                background: "var(--panel)",
-                color: "var(--text)",
-              }}
-            >
-              <option value="all">Tous rôles</option>
-<option value="pilote">Pilote</option>
-                <option value="referent">Référent technique</option>
-                <option value="superviseur">Superviseur</option>
-                <option value="cq">CQ</option>
-                <option value="formateur">Formateur</option>
-                <option value="cdp">Chef de projet</option>
-                <option value="admin">Admin</option>
-                <option value="management">Management (historique)</option>
-                <option value="supervision">Supervision (historique)</option>
+      <Card title="Collaborateurs" right={<span className="cell-sub">{filtered.length} / {users.length} utilisateur(s)</span>}>
+        <div className="users-filters">
+          <label className="label">Recherche
+            <input className="input" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Nom, e-mail…" />
+          </label>
+          <div className="label">Contrat<MultiSelect options={contracts.map((c) => ({ value: c.name, label: c.name }))} value={fContract} onChange={setFContract} placeholder="Tous" /></div>
+          <div className="label">Projet<MultiSelect options={projects.filter((p) => !fContract.length || !p.contract || fContract.includes(p.contract)).map((p) => ({ value: p.name, label: p.name }))} value={fProject} onChange={setFProject} placeholder="Tous" /></div>
+          <div className="label">Cellule<MultiSelect options={cells.filter((c) => (!fProject.length || !c.project || fProject.includes(c.project)) && (!fContract.length || !c.contract || fContract.includes(c.contract))).map((c) => ({ value: c.name, label: c.name }))} value={fCell} onChange={setFCell} placeholder="Toutes" /></div>
+          <label className="label">Rôle
+            <Select className="input" value={role} onChange={(e) => setRole(e.target.value)}>
+              <option value="all">Tous les rôles</option>
+              <option value="pilote">Pilote</option>
+              <option value="referent">Référent technique</option>
+              <option value="superviseur">Superviseur</option>
+              <option value="cq">CQ</option>
+              <option value="formateur">Formateur</option>
+              <option value="cdp">Chef de projet</option>
+              <option value="admin">Admin</option>
+              <option value="management">Management (historique)</option>
+              <option value="supervision">Supervision (historique)</option>
             </Select>
-
-            <Select
-              value={active}
-              onChange={(e) => setActive(e.target.value)}
-              style={{
-                padding: "0.45rem 0.7rem",
-                borderRadius: "999px",
-                border: "1px solid var(--border-strong)",
-                background: "var(--panel)",
-                color: "var(--text)",
-              }}
-            >
+          </label>
+          <label className="label">État
+            <Select className="input" value={active} onChange={(e) => setActive(e.target.value)}>
               <option value="all">Actifs + inactifs</option>
               <option value="active">Actifs</option>
               <option value="inactive">Inactifs</option>
             </Select>
-          </div>
-        }
-      >
+          </label>
+        </div>
         <div style={{ overflowX: "auto" }}>
           <table className="data-table users-table">
             <thead>
               <tr>
                 <th>Collaborateur</th>
                 <th>Rôle</th>
-                <th>Cellule</th>
-                <th>Projet</th>
                 <th>Contrat</th>
+                <th>Projet</th>
+                <th>Cellule</th>
                 <th>État</th>
                 <th style={{ textAlign: "right" }}>Actions</th>
               </tr>
@@ -553,12 +561,13 @@ export default function UsersStructuresView() {
                   <td>
                     <span className="badge badge--primary">{ROLE_LABELS[u.role] || safeStr(u.role)}</span>
                     {u.referent && byIdName(u.referent) ? <div className="cell-sub">Réf. {byIdName(u.referent)}</div> : null}
-                    {u.role === "referent" && u.superviseur && byIdName(u.superviseur) ? <div className="cell-sub">Sup. {byIdName(u.superviseur)}</div> : null}
+                    {u.superviseur && byIdName(u.superviseur) ? <div className="cell-sub">Sup. {byIdName(u.superviseur)}</div> : null}
+                    {u.cdp && byIdName(u.cdp) ? <div className="cell-sub">CDP {byIdName(u.cdp)}</div> : null}
                     <div className="cell-sub" title="Périmètre de visibilité">{scopeLabel(u)}{u.editScope === "none" ? " · lecture seule" : ""}</div>
                   </td>
+                  <td>{safeStr(u.contract) || <span className="cell-sub">—</span>}{u.extraContracts?.length ? <div className="cell-sub">+ {u.extraContracts.join(", ")}</div> : null}</td>
+                  <td>{safeStr(u.project) || <span className="cell-sub">—</span>}{u.extraProjects?.length ? <div className="cell-sub">+ {u.extraProjects.join(", ")}</div> : null}</td>
                   <td>{safeStr(u.cell) ? <span className="badge badge--muted">{safeStr(u.cell)}</span> : <span className="cell-sub">—</span>}{Array.isArray(u.extraCells) && u.extraCells.length ? <div className="cell-sub">+ {u.extraCells.join(", ")}</div> : null}</td>
-                  <td>{safeStr(u.project) || <span className="cell-sub">—</span>}</td>
-                  <td>{safeStr(u.contract) || <span className="cell-sub">—</span>}</td>
                   <td>{u.active === false ? <span className="badge badge--muted">Inactif</span> : <span className="badge badge--success">Actif</span>}</td>
                   <td>
                     <div className="row-actions row-actions--end">
@@ -610,34 +619,12 @@ export default function UsersStructuresView() {
                 <option value="management">Management (historique)</option>
                 <option value="supervision">Supervision (historique)</option>
               </Select>
-              <Select className="input" multiple placeholder="Aucune cellule" title="Cellules (la première = cellule principale)"
-                value={cellSelection} onChange={(e) => setCellSelection(e.target.selectedOptions.map((o) => o.value))}>
-                {cells.map((c) => (
-                  <option key={c._id} value={c.name}>
-                    {c.name} {c.active === false ? "(inactive)" : ""}
-                  </option>
-                ))}
-              </Select>
             </div>
 
-            {["pilote", "referent"].includes(newRole) && (
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.6rem" }}>
-                {newRole === "pilote" ? (
-                  <Select className="input" value={newReferent} onChange={(e) => setNewReferent(e.target.value)}>
-                    <option value="">Référent technique : aucun</option>
-                    {referentsList.map((r) => <option key={r._id} value={r._id}>Référent : {r.name}{r.cell ? ` — ${r.cell}` : ""}</option>)}
-                  </Select>
-                ) : <div />}
-                <Select className="input" value={newSuperviseur} onChange={(e) => setNewSuperviseur(e.target.value)}>
-                  <option value="">Superviseur : aucun</option>
-                  {superviseursList.map((r) => <option key={r._id} value={r._id}>Superviseur : {r.name}</option>)}
-                </Select>
-              </div>
-            )}
+            <AffectationFields role={newRole} value={newAff} onChange={(patch) => setNewAff((a) => ({ ...a, ...patch }))}
+              contracts={contracts} projects={projects} cells={cells} users={users} />
 
             <div style={{ display: "grid", gridTemplateColumns: "repeat(2, minmax(0, 1fr))", gap: "0.6rem" }}>
-              <RefSelect value={newProject} onChange={setNewProject} items={projects} placeholder="Projet (aucun)" />
-              <RefSelect value={newContract} onChange={setNewContract} items={contracts} placeholder="Contrat (aucun)" />
               <Select className="input" value={newVisibility} onChange={(e) => setNewVisibility(e.target.value)} title="Périmètre de consultation">
                 {VISIBILITY_SCOPES.map((o) => <option key={o.value} value={o.value}>Consultation : {o.label}</option>)}
               </Select>
@@ -663,12 +650,14 @@ export default function UsersStructuresView() {
           }
         >
           <div style={{ opacity: 0.8, marginBottom: "0.5rem" }}>
-            <b>Texte</b> (1 ligne = 1 utilisateur) : <code>name,email,password,role,cell[,project,contract]</code> (virgule ou point-virgule)
+            <b>Texte</b> (1 ligne = 1 utilisateur, mêmes colonnes que le tableau) :{" "}
+            <code>Nom;Email;Mot de passe;Rôle;Contrat;Projet;Cellule;Référent technique;Superviseur;Chef de projet;État</code>
+            <div className="cell-sub">Contrat, projet et cellule obligatoires (sauf admin). Responsables : e-mail ou nom. État : Actif / Inactif (Actif par défaut).</div>
           </div>
           <textarea
             value={bulkText}
             onChange={(e) => setBulkText(e.target.value)}
-            placeholder="John Doe,john@mail.com,Pass123,cq,Cell A"
+            placeholder="DUPONT Marie;marie.dupont@kyntus.com;Pass123!;Pilote;Bytel;Tisseo;BTE;referent@kyntus.com;superviseur@kyntus.com;cdp@kyntus.com;Actif"
             style={{
               width: "100%",
               minHeight: 140,
@@ -682,7 +671,8 @@ export default function UsersStructuresView() {
 
           <div style={{ marginTop: "0.75rem", display: "flex", gap: "0.6rem", alignItems: "center", flexWrap: "wrap" }}>
             <div style={{ fontSize: "0.85rem", opacity: 0.85 }}>
-              <b>Excel</b> : colonnes <code>name</code>, <code>email</code>, <code>password</code>, <code>role</code>, <code>cell</code> (+ <code>project</code>, <code>contract</code> facultatives)
+              <b>Excel</b> : mêmes colonnes que le tableau.{" "}
+              <button type="button" className="btn btn--ghost btn--sm" onClick={downloadBulkTemplate}><Ico n="download" /> Modèle Excel</button>
             </div>
             <input
               ref={bulkFileRef}
@@ -696,25 +686,45 @@ export default function UsersStructuresView() {
         </Card>
       </div>
 
-      <Card title="Structures / Cellules & Équipes" right={<button className="btn-primary" onClick={createCell}><Ico n="plus" /> Ajouter cellule</button>}>
+      {/* Besoins V3 : référentiel Contrats > Projets / Activités déplacé ici depuis Paramètres qualité */}
+      <ContractTree onChanged={load} />
+
+      <Card title="Structures : Contrat › Projet › Cellule" right={<button className="btn-primary" onClick={createCell}><Ico n="plus" /> Ajouter cellule</button>}>
         <form
           onSubmit={(e) => { e.preventDefault(); createCell(); }}
-          style={{ display: "grid", gridTemplateColumns: "minmax(0,1.2fr) minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr) minmax(0,1.2fr)", gap: "0.5rem", alignItems: "center", marginBottom: 12 }}
+          className="struct-form"
         >
-          <input ref={cellNameRef} className="input" placeholder="Nom de cellule *" value={cellName} onChange={(e) => setCellName(e.target.value)} />
-          <input className="input" placeholder="Équipes (séparées par des virgules)" value={cellDescription} onChange={(e) => setCellDescription(e.target.value)} />
-          <RefSelect value={cellProject} onChange={setCellProject} items={projects} placeholder="Projet (aucun)" />
-          <RefSelect value={cellContract} onChange={(v) => { setCellContract(v); setCellActivity(""); }} items={contracts} placeholder="Contrat (aucun)" />
-          <Select className="input" value={cellActivity} onChange={(e) => setCellActivity(e.target.value)} disabled={!cellContract}>
-            <option value="">{cellContract ? "Activité (aucune)" : "Activité : choisir un contrat"}</option>
-            {activities.filter((a) => a.contract === cellContract && a.active !== false).map((a) => <option key={a._id} value={a.name}>{a.name}</option>)}
-          </Select>
+          <label className="label">Contrat *
+            <RefSelect value={cellContract} onChange={(v) => { setCellContract(v); setCellProject(""); setCellActivity(""); }} items={contracts} placeholder="Choisir le contrat" />
+          </label>
+          <label className="label">Projet *
+            <RefSelect value={cellProject} onChange={setCellProject} items={projects.filter((p) => !cellContract || !p.contract || p.contract === cellContract)} placeholder={cellContract ? "Choisir le projet" : "Choisir d'abord le contrat"} />
+          </label>
+          <label className="label">Nom de la cellule *
+            <input ref={cellNameRef} className="input" placeholder="ex. BTE" value={cellName} onChange={(e) => setCellName(e.target.value)} />
+          </label>
+          <label className="label">Activité
+            <Select className="input" value={cellActivity} onChange={(e) => setCellActivity(e.target.value)} disabled={!cellContract}>
+              <option value="">{cellContract ? "Aucune" : "Choisir un contrat"}</option>
+              {activities.filter((a) => a.contract === cellContract && a.active !== false).map((a) => <option key={a._id} value={a.name}>{a.name}</option>)}
+            </Select>
+          </label>
+          <label className="label">Équipes
+            <input className="input" placeholder="Séparées par des virgules" value={cellDescription} onChange={(e) => setCellDescription(e.target.value)} />
+          </label>
           <button type="submit" hidden aria-hidden="true" />
         </form>
 
         {/* Cell cards with members */}
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {cells.map((c) => {
+          {cellsByContract.map(([ctr, byProject]) => (
+            <div key={ctr} className="struct-group">
+              <div className="struct-group__title"><Ico n="building" /> {ctr}</div>
+              {byProject.map(([proj, list]) => (
+                <div key={proj} className="struct-sub">
+                  <div className="struct-sub__title"><Ico n="folder" /> {proj} <span className="cell-sub" style={{ display: "inline", marginLeft: 6 }}>{list.length} cellule(s)</span></div>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          {list.map((c) => {
             const cellMembers = (users || []).filter((u) => String(u.cell || "").toLowerCase() === String(c.name || "").toLowerCase());
             const pilotes = cellMembers.filter((u) => u.role === "pilote");
             const managers = cellMembers.filter((u) => ["management", "superviseur", "referent", "cdp"].includes(u.role));
@@ -774,6 +784,11 @@ export default function UsersStructuresView() {
               </div>
             );
           })}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
           {cells.length === 0 && (
             <div style={{ padding: 20, textAlign: "center", color: "var(--muted)" }}>Aucune cellule définie.</div>
           )}
@@ -821,48 +836,22 @@ export default function UsersStructuresView() {
                 <option value="management">Management (historique)</option>
                 <option value="supervision">Supervision (historique)</option>
                   </Select>
-                  <Select className="input" multiple placeholder="Aucune cellule" title="Cellules (la première = cellule principale)"
-                    value={[editing.cell, ...(Array.isArray(editing.extraCells) ? editing.extraCells : [])].filter(Boolean)}
-                    onChange={(e) => {
-                      const sel = e.target.selectedOptions.map((o) => o.value);
-                      setEditing({ ...editing, cell: sel[0] || "", extraCells: sel.slice(1) });
-                    }}>
-                    {cells.map((c) => (
-                      <option key={c._id} value={c.name}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </Select>
-
-                  {editing.role === "pilote" && (
-                    <Select className="input" value={String(editing.referent || "")} onChange={(e) => setEditing({ ...editing, referent: e.target.value })} title="Référent technique">
-                      <option value="">Référent technique : aucun</option>
-                      {referentsList.map((r) => <option key={r._id} value={r._id}>Référent : {r.name}{r.cell ? ` — ${r.cell}` : ""}</option>)}
-                    </Select>
-                  )}
-                  {["pilote", "referent"].includes(editing.role) && (
-                    <Select className="input" value={String(editing.superviseur || "")} onChange={(e) => setEditing({ ...editing, superviseur: e.target.value })} title="Superviseur">
-                      <option value="">Superviseur : aucun</option>
-                      {superviseursList.map((r) => <option key={r._id} value={r._id}>Superviseur : {r.name}</option>)}
-                    </Select>
-                  )}
+                  <div style={{ gridColumn: "1 / -1" }}>
+                    <AffectationFields role={editing.role} value={editing} onChange={(patch) => setEditing((ed) => ({ ...ed, ...patch }))}
+                      contracts={contracts} projects={projects} cells={cells} users={users} />
+                  </div>
                   {["superviseur", "referent"].includes(editing.role) && (
                     <Select className="input" multiple value={Array.isArray(editing.poles) ? editing.poles : []} title="Pôle(s) affecté(s)" placeholder="Pôle : activités de ses cellules"
                       onChange={(e) => setEditing({ ...editing, poles: Array.from(e.target.selectedOptions || []).map((o) => o.value) })}>
                       {activities.filter((a) => a.active !== false).map((a) => <option key={a._id} value={a.name}>Pôle : {a.name} ({a.contract})</option>)}
                     </Select>
                   )}
-                  <RefSelect value={editing.project || ""} onChange={(v) => setEditing({ ...editing, project: v })} items={projects} placeholder="Projet (aucun)" />
-                  <RefSelect value={editing.contract || ""} onChange={(v) => setEditing({ ...editing, contract: v })} items={contracts} placeholder="Contrat (aucun)" />
                   <Select className="input" value={editing.visibilityScope || ""} onChange={(e) => setEditing({ ...editing, visibilityScope: e.target.value })} title="Périmètre de consultation">
                     {VISIBILITY_SCOPES.map((o) => <option key={o.value} value={o.value}>Consultation : {o.label}</option>)}
                   </Select>
                   <Select className="input" value={editing.editScope || ""} onChange={(e) => setEditing({ ...editing, editScope: e.target.value })} title="Périmètre de modification">
                     {EDIT_SCOPES.map((o) => <option key={o.value} value={o.value}>Modification : {o.label}</option>)}
                   </Select>
-                  <div style={{ gridColumn: "1 / -1", fontSize: "0.78rem", color: "var(--muted)", marginTop: -2 }}>
-                    Cellules : la première sélectionnée est la cellule principale, les suivantes sont des cellules supplémentaires autorisées.
-                  </div>
 
                   <label style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
                     <input

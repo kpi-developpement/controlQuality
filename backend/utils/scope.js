@@ -36,8 +36,11 @@ function cellRegex(c) {
   }).join("");
   return new RegExp(`^\\s*${body}\\s*$`, "i");
 }
+/** Valeur unique ou liste (projets / contrats multiples) → condition Mongo. */
+const oneOrIn = (vals) => (vals.length === 1 ? vals[0] : { $in: vals });
 function sameOrEmpty(field, value) {
-  return { $or: [{ [field]: value }, { [field]: "" }, { [field]: null }] };
+  const v = Array.isArray(value) ? oneOrIn(value) : value;
+  return { $or: [{ [field]: v }, { [field]: "" }, { [field]: null }] };
 }
 
 /** Le document (cell / project / contract) respecte-t-il le périmètre ? Même règle que le filtre Mongo. */
@@ -45,6 +48,8 @@ function matchesScopeFields(scope, doc) {
   if (!scope || scope.unrestricted) return true;
   const d = doc || {};
   const val = (k) => String(d[k] || "").trim();
+  const projs = scope.projects || (scope.project ? [scope.project] : []);
+  const ctrs = scope.contracts || (scope.contract ? [scope.contract] : []);
   if (scope.mode === "pole") {
     const cells = scope.poleCells || [];
     return cells.length > 0 && cells.some((c) => cellRegex(c).test(String(d.cell || "")));
@@ -52,15 +57,15 @@ function matchesScopeFields(scope, doc) {
   if (scope.mode === "cell") {
     if (!scope.cells.length) return false;
     if (!scope.cells.some((c) => cellRegex(c).test(String(d.cell || "")))) return false;
-    if (scope.project && val("project") && val("project") !== scope.project) return false;
-    if (scope.contract && val("contract") && val("contract") !== scope.contract) return false;
+    if (projs.length && val("project") && !projs.includes(val("project"))) return false;
+    if (ctrs.length && val("contract") && !ctrs.includes(val("contract"))) return false;
     return true;
   }
   if (scope.mode === "project") {
-    if (!scope.project || val("project") !== scope.project) return false;
-    return !scope.contract || val("contract") === scope.contract;
+    if (!projs.length || !projs.includes(val("project"))) return false;
+    return !ctrs.length || ctrs.includes(val("contract"));
   }
-  if (scope.mode === "contract") return !!scope.contract && val("contract") === scope.contract;
+  if (scope.mode === "contract") return ctrs.length > 0 && ctrs.includes(val("contract"));
   return false;
 }
 
@@ -85,6 +90,9 @@ function computeScope(user, tokenUser, enforced) {
     poles: uniq((user && user.poles) || []),
     project: String((user && user.project) || "").trim(),
     contract: String((user && user.contract) || "").trim(),
+    // Besoins V3 : projets / contrats multiples (le premier reste le principal)
+    projects: uniq([user && user.project, ...((user && user.extraProjects) || [])]),
+    contracts: uniq([user && user.contract, ...((user && user.extraContracts) || [])]),
     editScope: String((user && user.editScope) || ""),
     enforced: !!enforced,
   };
@@ -94,8 +102,10 @@ function computeScope(user, tokenUser, enforced) {
 function userFilterForScope(scope) {
   if (!scope || scope.unrestricted) return null;
   const extra = {};
-  if (scope.project) extra.project = scope.project;
-  if (scope.contract) extra.contract = scope.contract;
+  const projs = scope.projects || (scope.project ? [scope.project] : []);
+  const ctrs = scope.contracts || (scope.contract ? [scope.contract] : []);
+  if (projs.length) extra.project = oneOrIn(projs);
+  if (ctrs.length) extra.contract = oneOrIn(ctrs);
   switch (scope.mode) {
     case "self":
       return mongoose.Types.ObjectId.isValid(scope.userId) ? { _id: new mongoose.Types.ObjectId(scope.userId) } : DENY;
@@ -106,8 +116,8 @@ function userFilterForScope(scope) {
       // Projet / contrat du responsable : on exclut les agents rattachés à un AUTRE projet
       // ou contrat, sans exclure ceux dont le champ n'est pas encore renseigné.
       const and = [cellClause];
-      if (scope.project) and.push(sameOrEmpty("project", scope.project));
-      if (scope.contract) and.push(sameOrEmpty("contract", scope.contract));
+      if (projs.length) and.push(sameOrEmpty("project", projs));
+      if (ctrs.length) and.push(sameOrEmpty("contract", ctrs));
       return { $and: and };
     }
     case "pole": {
@@ -117,9 +127,9 @@ function userFilterForScope(scope) {
       return { $or: cells.map((c) => ({ cell: cellRegex(c) })) };
     }
     case "project":
-      return scope.project ? { ...extra } : DENY;
+      return projs.length ? { ...extra } : DENY;
     case "contract":
-      return scope.contract ? { contract: scope.contract } : DENY;
+      return ctrs.length ? { contract: oneOrIn(ctrs) } : DENY;
     case "team":
       // Référent technique : pilotes qui lui sont directement affectés
       return mongoose.Types.ObjectId.isValid(scope.userId) ? { referent: new mongoose.Types.ObjectId(scope.userId) } : DENY;
@@ -154,7 +164,8 @@ async function poleCellsFor(scope) {
   }
   if (!poles.length) return [...scope.cells]; // pas d'activité renseignée : ses cellules
   const q = { activity: { $in: poles } };
-  if (scope.contract) q.$or = [{ contract: scope.contract }, { contract: "" }, { contract: null }];
+  if ((scope.contracts || []).length) q.$or = sameOrEmpty("contract", scope.contracts).$or;
+  else if (scope.contract) q.$or = [{ contract: scope.contract }, { contract: "" }, { contract: null }];
   const cells = await Cell.find(q).select("name").lean();
   return uniq([...cells.map((c) => c.name), ...scope.cells]);
 }
@@ -165,7 +176,7 @@ async function getScope(req) {
   const id = tokenUser.id || tokenUser._id;
   let user = null;
   if (id && mongoose.Types.ObjectId.isValid(String(id))) {
-    user = await User.findById(id).select("role cell project contract extraCells poles visibilityScope editScope active").lean();
+    user = await User.findById(id).select("role cell project contract extraCells extraProjects extraContracts poles visibilityScope editScope active").lean();
   }
   const enforced = await getSetting("accessScopeEnforced");
   req._kcqScope = computeScope(user, tokenUser, enforced);
