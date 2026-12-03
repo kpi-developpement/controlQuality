@@ -809,6 +809,54 @@ function gridPlacement(body, partial = false) {
 }
 
 /**
+ * POST /admin/grids/duplicate (besoins V3)
+ * Duplique des grilles d'un contrat vers un autre en préfixant leur nom (ex. « Tisseo – »).
+ * Body : { gridIds: [...], targetContract: "Tisseo", prefix: "Tisseo – ", keepCells: true }
+ * Les grilles dont le nouveau nom existe déjà sont ignorées (pas de doublon).
+ */
+router.post("/grids/duplicate", permit("admin"), async (req, res) => {
+  try {
+    const ids = [...new Set((Array.isArray(req.body?.gridIds) ? req.body.gridIds : []).map(String))].filter((x) => mongoose.Types.ObjectId.isValid(x)).slice(0, 500);
+    if (!ids.length) return res.status(400).json({ message: "Sélectionnez au moins une grille à dupliquer." });
+    const target = String(req.body?.targetContract || "").trim().slice(0, 120);
+    const prefix = String(req.body?.prefix ?? (target ? `${target} – ` : "")).slice(0, 60);
+    if (!prefix.trim() && !target) return res.status(400).json({ message: "Indiquez un préfixe ou un contrat cible." });
+    const keepCells = req.body?.keepCells !== false;
+    const sources = await Grid.find({ _id: { $in: ids }, isDeleted: { $ne: true } }).lean();
+    const created = [];
+    const skipped = [];
+    for (const g of sources) {
+      const name = `${prefix}${g.name}`.trim().slice(0, 200);
+      if (await Grid.exists({ name, isDeleted: { $ne: true } })) { skipped.push(name); continue; }
+      const copy = await Grid.create({
+        name,
+        description: g.description || "",
+        gridType: g.gridType || "classic",
+        roles: g.roles || [],
+        active: g.active !== false,
+        usage: g.usage || "evaluation",
+        callDirection: g.callDirection || "",
+        contract: target || g.contract || "",
+        contracts: target ? [target] : g.contracts || [],
+        activity: target ? "" : g.activity || "",
+        activities: target ? [] : g.activities || [],
+        cells: keepCells ? g.cells || [] : [],
+        items: (g.items || []).map((it) => { const { _id, ...rest } = it; return rest; }),
+      });
+      created.push({ _id: copy._id, name: copy.name });
+    }
+    try {
+      const { logAudit } = require("../utils/audit");
+      await logAudit(req, { action: "GRIDS_DUPLICATE", targetType: "grid", targetId: created[0]?._id || ids[0], metadata: { created: created.length, skipped: skipped.length, target, prefix } });
+    } catch (_) { /* audit non bloquant */ }
+    res.status(201).json({ created, skipped });
+  } catch (err) {
+    console.error("POST /admin/grids/duplicate error:", err);
+    res.status(500).json({ message: "Erreur serveur lors de la duplication des grilles." });
+  }
+});
+
+/**
  * POST /admin/grids
  * Body attendu : { name, description, items: [{type:'group',title} | {type:'item',label,pointsConforme,pointsNonConforme,order}], roles: ['cq','management'], active }
  */

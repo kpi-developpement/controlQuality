@@ -5,6 +5,7 @@ import Ico from "../../ui/Ico.jsx";
 import Select from "../../ui/Select.jsx";
 import GridBrowser, { NO_ACTIVITY, UNCLASSIFIED } from "./GridBrowser.jsx";
 import ConfirmDialog from "../../components/ConfirmDialog.jsx";
+import GridDuplicate from "./GridDuplicate.jsx";
 import { gridContracts, gridActivities } from "../../utils/gridScope.js";
 import { useToast } from "../../toast/ToastProvider.jsx";
 const USAGE_LABELS = { evaluation: "Évaluation", calibration: "Calibrage", sample: "Échantillons", all: "Tous usages" };
@@ -22,6 +23,7 @@ const isGroup = (it) => it?.type === "group";
 const isItem = (it) => it?.type === "item";
 
 export default function GridsView() {
+  const isAdminRole = (() => { try { return JSON.parse(localStorage.getItem("user") || "{}").role === "admin"; } catch { return false; } })();
   const isAdminUser = (() => { try { return ["admin", "management"].includes(JSON.parse(localStorage.getItem("user") || "{}").role); } catch { return false; } })();
   const toast = useToast();
   const [grids, setGrids] = useState([]);
@@ -279,6 +281,12 @@ export default function GridsView() {
             })}
           </div>
         </Card>
+      )}
+
+      {!editorGrid && isAdminRole && (
+        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+          <GridDuplicate grids={grids} contracts={refs.contracts} onDone={load} />
+        </div>
       )}
 
       {!editorGrid && (

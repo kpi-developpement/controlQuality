@@ -62,16 +62,29 @@ export default function AgentPerformance({ role }) {
   const agent = byAgent.find((a) => a.id === agentId) || null;
   // « Voir cet agent » : la vue ne montre plus que l'agent choisi (statistiques comprises)
   const shown = useMemo(() => (agent ? scores.filter((s) => String(s.pilot?._id || s.pilotId || s.pilot) === agentId) : scores), [scores, agent, agentId]);
+  // Évolution : par jour, semaine ou mois (besoins V3) — calculée sur les évaluations filtrées
+  const [grain, setGrain] = useState(() => { try { return localStorage.getItem("kcq:perf:grain") || "day"; } catch { return "day"; } });
+  useEffect(() => { try { localStorage.setItem("kcq:perf:grain", grain); } catch { /* ignore */ } }, [grain]);
   const trend = useMemo(() => {
+    const MOIS = ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."];
+    const bucket = (d) => {
+      if (grain === "month") return { key: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`, label: `${MOIS[d.getMonth()]} ${d.getFullYear()}` };
+      if (grain === "week") {
+        const m = new Date(d.getFullYear(), d.getMonth(), d.getDate() - ((d.getDay() + 6) % 7)); // lundi
+        return { key: localDate(m), label: `Sem. du ${String(m.getDate()).padStart(2, "0")}/${String(m.getMonth() + 1).padStart(2, "0")}` };
+      }
+      const k = localDate(d);
+      return { key: k, label: `${k.slice(8, 10)}/${k.slice(5, 7)}` };
+    };
     const map = new Map();
     for (const s of shown) {
       const d = new Date(s.createdAt); if (!Number.isFinite(d.getTime())) continue;
-      const key = localDate(d);
-      if (!map.has(key)) map.set(key, { day: key, count: 0, sum: 0 });
-      const row = map.get(key); row.count++; row.sum += scoreValue(s);
+      const b = bucket(d);
+      if (!map.has(b.key)) map.set(b.key, { key: b.key, day: b.label, count: 0, sum: 0 });
+      const row = map.get(b.key); row.count++; row.sum += scoreValue(s);
     }
-    return [...map.values()].sort((a, b) => a.day.localeCompare(b.day)).map((r) => ({ ...r, avg: Number((r.sum / r.count).toFixed(1)) }));
-  }, [shown]);
+    return [...map.values()].sort((a, b) => a.key.localeCompare(b.key)).map((r) => ({ ...r, avg: Number((r.sum / r.count).toFixed(1)) }));
+  }, [shown, grain]);
   const avg = shown.length ? shown.reduce((sum, s) => sum + scoreValue(s), 0) / shown.length : null;
   const contested = shown.filter((s) => s.contested).length;
   const agentScores = useMemo(() => [...(agent ? shown : [])].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)), [shown, agent]);
@@ -141,8 +154,26 @@ export default function AgentPerformance({ role }) {
         {[["Évaluations", shown.length], ["Score moyen", avg === null ? "—" : `${avg.toFixed(1)} %`, avg], [agent ? "Coachings requis" : "Agents évalués", agent ? agentStats.required : byAgent.length], ["Contestées", contested]].map(([label, value, tone]) => <div className="card" key={label} style={{ padding: 16 }}><div>{label}</div><strong style={{ fontSize: 25, color: tone === undefined || tone === null ? undefined : tone >= 80 ? "var(--success)" : tone >= 50 ? "var(--warning)" : "var(--danger)" }}>{value}</strong></div>)}
       </div>
       <div className="card" style={{ padding: 16, marginBottom: 16 }}>
-        <h3>Évolution quotidienne du score moyen{agent ? ` — ${agent.name}` : ""}</h3>
-        {trend.length ? <ResponsiveContainer width="100%" height={240}><LineChart data={trend}><CartesianGrid strokeDasharray="3 3" /><XAxis dataKey="day" /><YAxis domain={[0, 100]} /><Tooltip /><Line dataKey="avg" name="Score moyen (%)" stroke="#2456e6" strokeWidth={2} /></LineChart></ResponsiveContainer> : <p>Aucune évaluation pour cette sélection.</p>}
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12, flexWrap: "wrap", marginBottom: 10 }}>
+          <h3 style={{ margin: 0 }}>Évolution {grain === "month" ? "mensuelle" : grain === "week" ? "hebdomadaire" : "quotidienne"} du score moyen{agent ? ` — ${agent.name}` : ""}</h3>
+          <div className="seg" role="group" aria-label="Pas de l'évolution">
+            {[["day", "Jour"], ["week", "Semaine"], ["month", "Mois"]].map(([k, l]) => (
+              <button key={k} type="button" className={`seg__btn${grain === k ? " is-on" : ""}`} aria-pressed={grain === k} onClick={() => setGrain(k)}>{l}</button>
+            ))}
+          </div>
+        </div>
+        <div className="cell-sub" style={{ marginBottom: 8 }}>Suit les filtres ci-dessus (contrat, projet, cellule, agent, évaluateur, période).</div>
+        {trend.length ? (
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={trend} margin={{ top: 8, right: 12, left: -8, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="day" tick={{ fontSize: 11 }} />
+              <YAxis domain={[0, 100]} tick={{ fontSize: 11 }} unit="%" />
+              <Tooltip formatter={(v, n) => [`${v} %`, n]} labelFormatter={(l, p) => `${l} · ${p?.[0]?.payload?.count ?? 0} évaluation(s)`} />
+              <Line type="monotone" dataKey="avg" name="Score moyen" stroke="#2456e6" strokeWidth={2.5} dot={{ r: 3 }} activeDot={{ r: 5 }} />
+            </LineChart>
+          </ResponsiveContainer>
+        ) : <p>Aucune évaluation pour cette sélection.</p>}
       </div>
       {!agent ? <div className="card" style={{ overflowX: "auto" }}><table className="data-table"><thead><tr><th>Agent</th><th>Cellule</th><th>Évaluations</th><th>Score moyen</th><th>Contestées</th><th>Coachings requis</th><th>Détail</th></tr></thead><tbody>
         {byAgent.map((a) => <tr key={a.id}><td>{a.name}</td><td>{a.cell || "—"}</td><td>{a.count}</td><td><span className={scoreBadgeClass(a.avg)}>{a.avg.toFixed(1)} %</span></td><td>{a.contested}</td><td>{a.required ? <span className="badge badge--danger">{a.required}</span> : "0"}</td><td><button className="btn btn--ghost btn--sm" disabled={a.id === "deleted"} onClick={() => showAgent(a.id)}>Voir cet agent</button></td></tr>)}

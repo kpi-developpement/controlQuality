@@ -3,7 +3,6 @@ import PageHeader from "../../components/PageHeader.jsx";
 import ScopeFilters from "../../components/ScopeFilters.jsx";
 import { initialScopeFilters, scopeParams } from "../../utils/scopeFilters.js";
 import EditScoreModal from "../admin/components/EditScoreModal.jsx";
-import SamplesPage from "./SamplesPage.jsx";
 import { exportToXlsx } from "../admin/components/exportXlsx.js";
 import { fetchComplete } from "../../utils/fetchComplete.js";
 import { localDate } from "../../utils/period.mjs";
@@ -17,13 +16,12 @@ const MIN_PICKING_EPS = 5;
  * Onglet « Picking » (ex « Échantillons & suivi ») :
  *  - Pickings : contrôles de conformité au process, saisis comme une évaluation, sans prime,
  *    portant sur plusieurs EPS (5 minimum) ;
- *  - Échantillons & suivi : sélection d'appels, affectation et suivi (inchangé).
  */
 export default function PickingPage() {
   const user = getCurrentUser();
   const role = user?.role || "";
   const canWrite = WRITERS.includes(role);
-  const [tab, setTab] = useState("pickings");
+  // Besoins V3 : le volet « Échantillons & suivi » est retiré de l'onglet Picking
   const [filters, setFilters] = useState(() => initialScopeFilters({ mode: "month", anchor: localDate() }));
   const [rows, setRows] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -32,7 +30,6 @@ export default function PickingPage() {
   const endpoint = ["cq", "formateur"].includes(role) ? "/scores/mine" : "/scores";
 
   useEffect(() => {
-    if (tab !== "pickings") return undefined;
     const controller = new AbortController();
     setLoading(true); setErr("");
     fetchComplete(endpoint, { ...scopeParams(filters), evaluationType: "picking", multiEps: "1" }, controller.signal)
@@ -40,7 +37,7 @@ export default function PickingPage() {
       .catch((e) => { if (!controller.signal.aborted) { setRows([]); setErr(e?.response?.data?.message || "Chargement des pickings impossible."); } })
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
-  }, [filters, endpoint, tab]);
+  }, [filters, endpoint]);
 
   const avg = useMemo(() => (rows.length ? rows.reduce((n, s) => n + Number(scorePercent(s) || 0), 0) / rows.length : null), [rows]);
   const epsCount = useMemo(() => rows.reduce((n, s) => n + (s.epsList?.length || 0), 0), [rows]);
@@ -55,16 +52,6 @@ export default function PickingPage() {
     })));
   }
 
-  const tabs = (
-    <div className="seg" role="tablist" aria-label="Picking" style={{ display: "inline-flex", gap: 4, padding: 4, borderRadius: 10, background: "var(--chip)", marginBottom: 12 }}>
-      {[["pickings", "Pickings (contrôle process)"], ["samples", "Échantillons & suivi"]].map(([k, label]) => (
-        <button key={k} type="button" role="tab" aria-selected={tab === k} className={tab === k ? "btn btn--sm" : "btn btn--ghost btn--sm"} onClick={() => setTab(k)}>{label}</button>
-      ))}
-    </div>
-  );
-
-  if (tab === "samples") return <><div className="page" style={{ paddingBottom: 0 }}>{tabs}</div><SamplesPage /></>;
-
   return (
     <div className="page">
       <PageHeader
@@ -72,7 +59,6 @@ export default function PickingPage() {
         subtitle={`Contrôles de conformité au process, saisis comme une évaluation, sans prime, sur ${MIN_PICKING_EPS} EPS minimum.`}
         right={canWrite ? <button className="btn" type="button" onClick={() => navigate("picking_new")}>+ Nouveau picking</button> : null}
       />
-      {tabs}
       <ScopeFilters value={filters} onChange={setFilters} />
       {err && <div className="card" role="alert" style={{ padding: 12, color: "var(--danger)", background: "var(--danger-bg)", marginBottom: 12 }}>{err}</div>}
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: 12, marginBottom: 12 }}>
