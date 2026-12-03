@@ -169,7 +169,7 @@ router.get("/summary", permit(...INDICATOR_READERS), async (req, res) => {
     const evaluatedAgents = new Set(scores.filter((s) => agentIds.has(String(s.pilot))).map((s) => String(s.pilot))).size;
 
     // --- Calibrages (mois d'appel) : validations et contestations ---
-    const calAnd = [callRangeClause(period.from, period.to), typeClause(["calibration"])];
+    const calAnd = [callRangeClause(period.from, period.to), typeClause(["calibration"]), { calibrationSession: null }]; // séances en ligne : hors indicateurs agents
     if (pop.pilotFilterIds) calAnd.push({ pilot: { $in: pop.pilotFilterIds } });
     if (evaluators.length) calAnd.push({ evaluator: { $in: evaluators } });
     const calibrations = await Score.find({ $and: calAnd }).select("pilot contested contestedAt contestComment reevaluatedAt pilotValidated").lean();
@@ -333,7 +333,7 @@ router.get("/dashboard", permit(...ALL_ROLES), async (req, res) => {
     const fields = "pilot evaluator createdAt contested contestedAt reevaluatedAt contestComment pilotValidated evaluationType items gridId";
     const [prod, calibrations] = await Promise.all([
       Score.find(scoreAnd(PRODUCTION_TYPES)).select(fields).lean(),
-      Score.find(scoreAnd(["calibration"])).select("pilot contested contestedAt contestComment reevaluatedAt pilotValidated").lean(),
+      Score.find(scoreAnd(["calibration"])).select("pilot contested contestedAt contestComment reevaluatedAt pilotValidated calibrationSession").lean(),
     ]);
     const gridById = await gridsFor(prod);
     const pct = (s) => Number(computeCompliancePercent(s, s.gridId ? gridById.get(String(s.gridId)) : null)) || 0;
@@ -358,9 +358,9 @@ router.get("/dashboard", permit(...ALL_ROLES), async (req, res) => {
     if (want.has("pickings")) values.pickings = { value: pickings.length };
     if (want.has("coachingValidation")) { const c = K.coachingValidation(coachings); values.coachingValidation = ratio(c.validated, c.received); }
     if (want.has("evaluationValidation")) { const v = K.evaluationValidation(prod); values.evaluationValidation = ratio(v.validated, v.received); }
-    if (want.has("calibrationValidation")) { const v = K.evaluationValidation(calibrations); values.calibrationValidation = ratio(v.validated, v.received); }
+    if (want.has("calibrationValidation")) { const v = K.evaluationValidation(calibrations.filter((c) => !c.calibrationSession)); values.calibrationValidation = ratio(v.validated, v.received); }
     if (want.has("evaluationContestation")) { const v = K.evaluationContestation(prod); values.evaluationContestation = ratio(v.contested, v.received); }
-    if (want.has("calibrationContestation")) { const v = K.evaluationContestation(calibrations); values.calibrationContestation = ratio(v.contested, v.received); }
+    if (want.has("calibrationContestation")) { const v = K.evaluationContestation(calibrations.filter((c) => !c.calibrationSession)); values.calibrationContestation = ratio(v.contested, v.received); }
     if (want.has("coverage")) {
       const evaluated = new Set(prod.map((s) => String(s.pilot)).filter((id) => agentIds.has(id))).size;
       values.coverage = ratio(evaluated, agents.length);

@@ -61,6 +61,7 @@ app.use("/api/calls", callsRoutes);
 app.use("/api/kpi", require("./routes/kpi.routes"));
 app.use("/api/samples", require("./routes/samples.routes"));
 app.use("/api/referentials", require("./routes/referentials.routes"));
+app.use("/api/calibration-sessions", require("./routes/calibrationSessions.routes"));
 
 // 🔹 HTTP + Socket.io
 const server = http.createServer(app);

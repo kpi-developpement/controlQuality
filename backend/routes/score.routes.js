@@ -81,8 +81,39 @@ async function applyOrangeFilters(q, query, req, { defaultTypes = null } = {}) {
   if (req) {
     const scope = await getScope(req);
     andClause(q, await pilotScopeClause(scope));
+    andClause(q, await sessionVisibilityClause(req));
   }
   return q;
+}
+
+/**
+ * Séances de calibrage en ligne : invisibles des pilotes ; avant publication par l'admin,
+ * chaque participant ne voit que son propre calibrage.
+ */
+async function sessionVisibilityClause(req) {
+  const role = String(req.user?.role || "");
+  if (role === "admin") return null;
+  if (role === "pilote") return { calibrationSession: null };
+  const CalibrationSession = require("../models/CalibrationSession");
+  const published = await CalibrationSession.distinct("_id", { status: "published" });
+  return { $or: [{ calibrationSession: null }, { evaluator: req.user.id || req.user._id }, { calibrationSession: { $in: published } }] };
+}
+
+/**
+ * Séance de calibrage : l'utilisateur peut-il déposer son calibrage ?
+ * Participant, séance ouverte, avant l'échéance (24 h) et un seul calibrage par participant.
+ */
+async function sessionForSubmit(id, userId) {
+  const CalibrationSession = require("../models/CalibrationSession");
+  if (!mongoose.Types.ObjectId.isValid(String(id))) return { status: 400, error: "Séance de calibrage invalide." };
+  const session = await CalibrationSession.findById(id).lean();
+  if (!session || session.status === "cancelled") return { status: 404, error: "Séance de calibrage introuvable." };
+  if (!(session.participants || []).some((p) => String(p) === String(userId))) return { status: 403, error: "Vous ne participez pas à cette séance de calibrage." };
+  if (session.status !== "open") return { status: 409, error: "Cette séance de calibrage est clôturée." };
+  if (new Date(session.deadline) < new Date()) return { status: 409, error: "Le délai de 24 h de cette séance est dépassé." };
+  const already = await Score.exists({ calibrationSession: session._id, evaluator: userId });
+  if (already) return { status: 409, error: "Vous avez déjà déposé votre calibrage pour cette séance." };
+  return { session };
 }
 
 /** Règle EPS doublon : le calibrage (plusieurs évaluateurs sur un même appel) est exclu. */
@@ -274,7 +305,15 @@ router.post(
         epsList,
       } = req.body;
 
-      const finalPilotId = pilotId || pilot;
+      // Séance de calibrage en ligne : dossier, agent et grille imposés par la séance
+      let sessionDoc = null;
+      if (req.body.calibrationSessionId) {
+        const r = await sessionForSubmit(req.body.calibrationSessionId, evaluatorId);
+        if (r.error) return res.status(r.status).json({ message: r.error });
+        sessionDoc = r.session;
+      }
+      const finalPilotId = sessionDoc ? String(sessionDoc.pilot) : (pilotId || pilot);
+      const effGridId = sessionDoc ? String(sessionDoc.gridId) : gridId;
       // Besoins V3 : commentaire obligatoire, heure d'appel au format HH:MM
       if (!String(comment || "").trim()) return res.status(400).json({ message: "Le commentaire est obligatoire." });
       const callTimeClean = String(callTime || "").trim();
@@ -285,7 +324,7 @@ router.post(
       }
 
       // ---- Contrat Orange : type, code de clôture, sens d'appel, échantillon ----
-      let evalType = normalizeType(evaluationType);
+      let evalType = sessionDoc ? "calibration" : normalizeType(evaluationType);
       let sampleDoc = null;
       if (sampleId !== undefined && sampleId !== null && sampleId !== "") {
         if (!mongoose.Types.ObjectId.isValid(String(sampleId))) {
@@ -323,10 +362,11 @@ router.post(
       const callDay = new Date(callDate);
 
       const scope = await getScope(req);
-      if (!(await isPilotInScope(scope, finalPilotId))) {
+      // Séance de calibrage : l'admin a choisi les participants, le périmètre ne s'applique pas
+      if (!sessionDoc && !(await isPilotInScope(scope, finalPilotId))) {
         return res.status(403).json({ message: "Cet agent ne fait pas partie de votre périmètre." });
       }
-      if (scope.editScope === "none") {
+      if (!sessionDoc && scope.editScope === "none") {
         return res.status(403).json({ message: "Votre profil est en lecture seule." });
       }
 
@@ -349,8 +389,8 @@ router.post(
 
 
 // 🔔 EPS doublon (même comportement CQ ; le calibrage autorise plusieurs évaluateurs)
-const epsClean = processEps ? processEps.join(", ") : (eps || "").toString().trim();
-if (epsClean && !processEps) {
+const epsClean = sessionDoc ? sessionDoc.eps : processEps ? processEps.join(", ") : (eps || "").toString().trim();
+if (epsClean && !processEps && !sessionDoc) {
   const existing = await Score.findOne(epsDuplicateQuery(epsClean, evalType, evaluatorId)).lean();
   if (existing) {
     return res.status(409).json({
@@ -364,8 +404,8 @@ if (epsClean && !processEps) {
 
       // Charger la grille (pour les points par item)
       const grid =
-        gridId && mongoose.Types.ObjectId.isValid(gridId)
-          ? await Grid.findById(gridId).lean()
+        effGridId && mongoose.Types.ObjectId.isValid(effGridId)
+          ? await Grid.findById(effGridId).lean()
           : null;
 
       
@@ -390,7 +430,8 @@ const score = await Score.create({
         pilot: finalPilotId,
         evaluator: evaluatorId,
         gridId:
-          gridId && mongoose.Types.ObjectId.isValid(gridId) ? gridId : null,
+          effGridId && mongoose.Types.ObjectId.isValid(effGridId) ? effGridId : null,
+        calibrationSession: sessionDoc ? sessionDoc._id : null,
 
         listeningDate: listeningDate ? new Date(listeningDate) : null,
         callDate: callDay,
@@ -922,8 +963,8 @@ router.get(
     try {
       const pilotId = req.user.id || req.user._id;
 
-      // Le calibrage (exercice interne entre évaluateurs) n'est pas présenté à l'agent.
-      const scores = await Score.find({ pilot: pilotId, evaluationType: { $ne: "calibration" } })
+      // Besoins V3 : l'agent voit ses calibrages « normaux », jamais ceux des séances de calibrage en ligne.
+      const scores = await Score.find({ pilot: pilotId, $or: [{ evaluationType: { $ne: "calibration" } }, { calibrationSession: null }] })
         .populate("evaluator", "-passwordHash")
         .sort({ createdAt: -1 })
         .lean();
@@ -1623,6 +1664,12 @@ router.get(
       const pilotRef = score.pilot?._id || score.pilot;
       if (req.user.role === "pilote" && String(pilotRef) !== String(req.user.id || req.user._id)) {
         return res.status(403).json({ message: "Accès interdit." });
+      }
+      if (score.calibrationSession && req.user.role !== "admin") {
+        const CalibrationSession = require("../models/CalibrationSession");
+        const sess = await CalibrationSession.findById(score.calibrationSession).select("status").lean();
+        const own = String(score.evaluator?._id || score.evaluator) === String(req.user.id || req.user._id);
+        if (req.user.role === "pilote" || (!own && sess?.status !== "published")) return res.status(403).json({ message: "Calibrage de séance non publié." });
       }
       if (req.user.role !== "pilote" && !(await isPilotInScope(await getScope(req), pilotRef))) {
         return res.status(403).json({ message: "Évaluation hors de votre périmètre." });

@@ -123,7 +123,7 @@ function App() {
               active: adminTab === "coaching",
               onClick: () => setAdminTab("coaching"),
             },
-            { key: "calibrations", label: "Calibrages", icon: <FiTarget />, active: adminTab === "calibrations", onClick: () => setAdminTab("calibrations") },
+            { key: "calibrations", label: "Calibrages", icon: <FiTarget />, active: adminTab === "calibrations" || adminTab === "calibration_new", onClick: () => setAdminTab("calibrations") },
             { key: "samples", label: "Picking", icon: <FiLayers />, active: adminTab === "samples", onClick: () => setAdminTab("samples") },
             { key: "cqprogress", label: "Avancement écoutes", icon: <FiTrendingUp />, active: adminTab === "cqprogress", onClick: () => setAdminTab("cqprogress") },
             { key: "contestations", label: "Contestations", icon: <FiAlertTriangle />, active: adminTab === "contestations", onClick: () => setAdminTab("contestations") },

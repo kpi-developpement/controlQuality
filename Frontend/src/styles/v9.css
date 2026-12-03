@@ -329,3 +329,4 @@ html.kcq-paused .ico-dot::after,html.perf-lite .ico-dot::after{animation:none;op
 .row-actions .row-actions__icon{width:30px;padding:0;justify-content:center}
 .filters-card label:has(> input[type="checkbox"]),.filters-card label:has(> input[type="radio"]){text-transform:none !important;letter-spacing:0;font-size:0.84rem;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .person__sub{max-width:220px}
+.cell-sub{font-family:var(--font-body,inherit);font-weight:500}

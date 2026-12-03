@@ -196,6 +196,8 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
   const [callDate, setCallDate] = useState("");
   // Heure de l'appel (HH:MM) — besoins V3
   const [callTime, setCallTime] = useState("");
+  // Séance de calibrage en ligne : dossier, agent et grille imposés (besoins V3)
+  const [sessionCtx, setSessionCtx] = useState(null);
   // Mise en page : bloc « Informations » réductible, bloc « Résumé » masquable (préférences mémorisées)
   const [infoOpen, setInfoOpen] = useState(() => { try { return localStorage.getItem("kcq:nep:info") !== "closed"; } catch { return true; } });
   const [showSummary, setShowSummary] = useState(() => { try { return localStorage.getItem("kcq:nep:summary") !== "hidden"; } catch { return true; } });
@@ -265,6 +267,8 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
       if (p.callDirection) setCallDirection(String(p.callDirection));
       if (p.gridId) setGridId(String(p.gridId));
       if (p.callDuration) setCallDuration(String(p.callDuration));
+      if (p.callTime) setCallTime(String(p.callTime));
+      if (p.calibrationSessionId) setSessionCtx(p);
     } catch {}
   }, [isCalibration, editScoreId]);
 
@@ -393,9 +397,28 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
     let m = true;
     // Contrat Orange : les grilles de calibrage sont dans l'onglet Calibrages.
     const usage = isCalibration ? "calibration" : isSampleMode ? "" : "evaluation";
-    api.get("/grids/my", { params: usage ? { usage } : {} }).then((r) => m && setGrids(Array.isArray(r.data) ? r.data : [])).catch((e) => m && setErr(e?.response?.data?.message || "Impossible de charger les grilles."));
+    (async () => {
+      try {
+        let list = (await api.get("/grids/my", { params: usage ? { usage } : {} })).data;
+        list = Array.isArray(list) ? list : [];
+        // Besoins V3 : « Nouveau calibrage » propose les mêmes grilles que « Nouvelle évaluation »
+        // quand aucune grille dédiée au calibrage n'existe.
+        if (isCalibration && !list.length) {
+          const r2 = await api.get("/grids/my", { params: { usage: "evaluation" } });
+          list = Array.isArray(r2.data) ? r2.data : [];
+        }
+        // Séance de calibrage : la grille imposée par l'admin est toujours disponible
+        const sid = sessionCtx?.gridId ? String(sessionCtx.gridId) : "";
+        if (sid && !list.some((g) => String(g._id) === sid)) {
+          try { const g = (await api.get(`/grids/${sid}`)).data; if (g?._id) list = [g, ...list]; } catch { /* ignore */ }
+        }
+        if (m) setGrids(list);
+      } catch (e) {
+        if (m) setErr(e?.response?.data?.message || "Impossible de charger les grilles.");
+      }
+    })();
     return () => { m = false; };
-  }, [isCalibration, isSampleMode]);
+  }, [isCalibration, isSampleMode, sessionCtx]);
 
   /* ---- Edit mode: load evaluation ---- */
   useEffect(() => {
@@ -532,6 +555,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
     const items = renderRows.filter((r) => r.type !== "group").map((r) => ({ label: String(r.label || "").trim(), status: statusByKey[String(r.__idx)] || (gridType === "presence" ? "PC" : "C") })).filter((it) => it.label);
     if (!items.length) return setErr("Cette grille ne contient aucun item évaluable.");
     const payload = { pilotId, gridId, eps: String(eps || "").trim(), pickingPrime: !!pickingPrime, callDate: callDate ? new Date(callDate).toISOString() : null, interactionDate: editScoreId ? (interactionDate ? new Date(interactionDate).toISOString() : null) : new Date().toISOString(), primeMonth: isCalibration ? "" : primeMonth, callDuration: callDuration || "", callTime: callTime || "", comment: String(comment || "").trim(), items, closureCode: String(closureCode || "").trim(), callDirection: callDirection || "" };
+    if (sessionCtx?.calibrationSessionId) payload.calibrationSessionId = String(sessionCtx.calibrationSessionId);
     if (isProcessPicking) {
       payload.epsList = epsListValues;
       delete payload.eps;
@@ -674,6 +698,16 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
         </div>
       )}
 
+      {sessionCtx && (
+        <div className="card" role="status" style={{ padding: "10px 14px", marginBottom: 12, display: "flex", alignItems: "center", gap: 12, background: "var(--primary-bg)", borderColor: "var(--primary-border)" }}>
+          <Ico n="target" />
+          <div style={{ fontSize: "0.86rem" }}>
+            <b>Séance de calibrage</b> — dossier <b>{sessionCtx.eps}</b>{sessionCtx.gridName ? <> · grille <b>{sessionCtx.gridName}</b></> : null}.
+            {" "}Votre calibrage reste visible de vous seul jusqu'à la publication par l'admin.
+          </div>
+        </div>
+      )}
+
       {/* Picking info banner */}
       {effectiveIsPicking && (
         <div className="card" style={{ padding: "10px 14px", marginBottom: 12, display: "flex", alignItems: "center", gap: 12, background: "var(--primary-bg)", borderColor: "var(--primary-border)" }}>
@@ -721,7 +755,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
               <div className="nep__summaryGrid">
                 <div className="nep__kv">
                   <div className="nep__k">Agent</div>
-                  <div className="nep__v">{pilotOptions.find((o) => String(o.value) === String(pilotId))?.label || "—"}</div>
+                  <div className="nep__v">{pilotOptions.find((o) => String(o.value) === String(pilotId))?.label || sessionCtx?.pilotName || "—"}</div>
                 </div>
                 <div className="nep__kv">
                   <div className="nep__k">Cellule</div>
@@ -848,7 +882,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
               </div>
               {!infoOpen && (
                 <div className="nep__infoCompact">
-                  <span><b>Agent</b> {pilotOptions.find((o) => String(o.value) === String(pilotId))?.label || "—"}</span>
+                  <span><b>Agent</b> {pilotOptions.find((o) => String(o.value) === String(pilotId))?.label || sessionCtx?.pilotName || "—"}</span>
                   <span><b>Grille</b> {selectedGrid?.name || "—"}</span>
                   <span><b>Dossier</b> {isProcessPicking ? `${epsListValues.length} dossier(s)` : eps || "—"}</span>
                   <span><b>Appel</b> {callDate || "—"}{callTime ? ` ${callTime}` : ""}</span>
@@ -859,6 +893,9 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
               <div className="nep__grid">
                 <div className="nep__field">
                   <div className="label">Agent * <HelpTip text="Agent évalué." /></div>
+                  {sessionCtx ? (
+                    <input className="input nep__locked" value={sessionCtx.pilotName || "Agent de la séance"} readOnly tabIndex={-1} aria-readonly="true" />
+                  ) : (
                   <AsyncSelect
                     cacheOptions defaultOptions={pilotOptions} loadOptions={loadPilots}
                     value={pilotOptions.find((o) => String(o.value) === String(pilotId)) || null}
@@ -886,6 +923,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
                       loadingMessage: (base) => ({ ...base, color: "var(--muted)", fontSize: "0.85rem" }),
                     }}
                   />
+                  )}
                 </div>
                 <div className="nep__field">
                   <div className="label">Cellule d'affectation <HelpTip text="Cellule de l'agent choisi (renseignée automatiquement)." /></div>
@@ -893,7 +931,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
                 </div>
                 <div className="nep__field nep__field--span2">
                   <div className="label">Grille <HelpTip text="Critères & calcul." /></div>
-                  <Select className="input" value={gridId} onChange={(e) => setGridId(e.target.value)}>
+                  <Select className="input" value={gridId} onChange={(e) => setGridId(e.target.value)} disabled={!!sessionCtx}>
                     <option value="">{isCalibration && !(grids || []).length ? "Aucune grille de calibrage (à configurer par l'admin)" : "Choisir une grille"}</option>
                     {cellGrids.map((g) => <option key={String(g._id)} value={String(g._id)}>{g.name || g.title || "Grille"}</option>)}
                   </Select>
@@ -907,7 +945,7 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
                 ) : (
                 <div className="nep__field">
                   <div className="label">Dossier évalué * <HelpTip text="Identifiant du dossier / de l'appel évalué (ex. EPS)." /></div>
-                  <input className="input" value={eps} onChange={(e) => setEps(e.target.value)} onBlur={() => checkEpsDuplicate(eps)} placeholder="N° de dossier (ex. EPS-123…)" readOnly={effectiveIsPicking} style={effectiveIsPicking ? { background: "var(--chip)" } : undefined} />
+                  <input className="input" value={eps} onChange={(e) => setEps(e.target.value)} onBlur={() => !sessionCtx && checkEpsDuplicate(eps)} placeholder="N° de dossier (ex. EPS-123…)" readOnly={effectiveIsPicking || !!sessionCtx} style={effectiveIsPicking || sessionCtx ? { background: "var(--chip)" } : undefined} />
                 </div>
                 )}
                 <div className="nep__field">

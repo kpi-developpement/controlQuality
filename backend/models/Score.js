@@ -39,6 +39,8 @@ const ScoreSchema = new mongoose.Schema(
     callDuration: { type: String, default: "" },
     // Heure de l'appel (HH:MM) — besoins V3
     callTime: { type: String, default: "" },
+    // Séance de calibrage en ligne (null pour un calibrage « normal ») : invisible des pilotes
+    calibrationSession: { type: mongoose.Schema.Types.ObjectId, ref: "CalibrationSession", default: null, index: true },
     comment: { type: String, default: "" },
 
     // evaluation rows

@@ -34,6 +34,7 @@ function Frame({ icon, title, subtitle, children }) {
 
 export default function AdminDashboard({ controlledTab, editScoreId = "" }) {
   const tab = controlledTab || "dashboard";
+  if (tab === "calibration_new") return <NewEvaluationPage key="calibration_new" title="Nouveau calibrage" mode="calibration" />;
   if (tab === "new") return <NewEvaluationPage key={editScoreId || "new"} title={editScoreId ? "Modifier l'évaluation" : "Nouvelle évaluation"} editScoreId={editScoreId} />;
   if (tab === "powerbi") return <PowerBIView />;
   // Contrat Orange

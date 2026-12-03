@@ -6,19 +6,45 @@ import { exportToXlsx } from "../admin/components/exportXlsx.js";
 import { DIRECTIONS, directionLabel, scorePercent, fmtDate, evalExportRow, evalCriteriaRows, getCurrentUser, navigate } from "../../utils/evalMeta.js";
 import Ico from "../../ui/Ico.jsx";
 import Select from "../../ui/Select.jsx";
+import EvaluationsList from "./EvaluationsList.jsx";
+import CalibrationSessions from "./CalibrationSessions.jsx";
 
 const GAP_OK = 10; // écart max (points) pour considérer un appel « aligné »
 const GAP_WARN = 20;
 const curYM = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
 
 /**
- * Onglet Calibrages (contrat Orange, §3.1) : appels entrants / sortants évalués par plusieurs
- * évaluateurs pour mesurer leur alignement. Les calibrages sont exclus des indicateurs agents.
+ * Onglet Calibrages (besoins V3) :
+ *  - séances de calibrage en ligne (admin → référents, CQ, formateurs, superviseurs) ;
+ *  - tableau des calibrages identique à celui des évaluations (filtres, export, actions) ;
+ *  - analyse d'alignement par dossier (écarts entre évaluateurs), dépliable.
  */
 export default function CalibrationsPage() {
+  const role = getCurrentUser()?.role || "";
+  const [showAlign, setShowAlign] = useState(false);
+  return (
+    <div className="page">
+      <PageHeader
+        title="Calibrages"
+        subtitle="Dossiers évalués par plusieurs évaluateurs pour aligner la notation. Exclus des indicateurs de performance agents."
+      />
+      <CalibrationSessions role={role} />
+      <EvaluationsList role={role} kind="calibration" embedded />
+      <div className="dash-section" style={{ marginTop: 6 }}>
+        <button className="btn btn--ghost dash-detailbtn" type="button" onClick={() => setShowAlign((v) => !v)} aria-expanded={showAlign}>
+          <Ico n={showAlign ? "eyeOff" : "chart"} /> {showAlign ? "Masquer l'analyse d'alignement" : "Analyse d'alignement par dossier (écarts entre évaluateurs)"}
+        </button>
+        {showAlign && <AlignmentView />}
+      </div>
+    </div>
+  );
+}
+
+/** Analyse d'alignement : regroupement des calibrages par dossier, écart min / max. */
+function AlignmentView() {
   const user = getCurrentUser();
   const role = user?.role || "";
-  const canCreate = ["cq", "formateur", "management"].includes(role);
+  const canCreate = ["admin", "cq", "formateur", "management", "superviseur", "referent"].includes(role);
   const endpoint = ["cq", "formateur"].includes(role) ? "/scores/mine" : "/scores";
   const [ym, setYm] = useState(curYM());
   const [direction, setDirection] = useState("");
@@ -96,12 +122,7 @@ export default function CalibrationsPage() {
   }, [detail]);
 
   return (
-    <div className="page">
-      <PageHeader
-        title="Calibrages"
-        subtitle="Appels entrants et sortants évalués par plusieurs évaluateurs. Exclus des indicateurs de performance agents."
-        right={canCreate ? <button className="btn" type="button" onClick={() => calibrate(null)}>+ Nouveau calibrage</button> : null}
-      />
+    <div className="dash-section">
 
       <div className="card filters-card" style={{ marginBottom: 12 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: 12, alignItems: "end" }}>

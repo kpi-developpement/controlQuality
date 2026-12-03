@@ -42,7 +42,12 @@ const evaluatorIdOf = (s) => String(s?.evaluator?._id || s?.evaluator || "");
  * Droits : Admin édite la notation et supprime ; CQ / Formateur modifient leurs évaluations (ou réévaluent une contestée) ;
  * Management et rôles calqués ne modifient que les évaluations faites par eux-mêmes.
  */
-export default function EvaluationsList({ role, readOnly = false, embedded = false }) {
+/**
+ * Tableau des évaluations (ou des calibrages avec kind="calibration" : même vue, besoins V3).
+ */
+export default function EvaluationsList({ role, readOnly = false, embedded = false, kind = "evaluation" }) {
+  const isCalib = kind === "calibration";
+  const noun = isCalib ? "Calibrages" : "Évaluations";
   const user = useMemo(me, []);
   const isAdmin = role === "admin";
   const isCq = ["cq", "formateur"].includes(role);
@@ -50,7 +55,10 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
   const endpoint = isCq ? "/scores/mine" : "/scores";
   // « Nouvelle évaluation » : bouton de l'onglet Évaluations (besoins V3)
   const canCreate = !readOnly && ["admin", "cq", "formateur", "management", "superviseur", "referent"].includes(role);
-  const openNew = () => window.dispatchEvent(new CustomEvent("kcq:navigate", { detail: { role: user.role || role, view: "new", editScoreId: "" } }));
+  const openNew = () => {
+    if (isCalib) { try { sessionStorage.removeItem("pending_calibration_prefill"); } catch { /* ignore */ } }
+    window.dispatchEvent(new CustomEvent("kcq:navigate", { detail: { role: user.role || role, view: isCalib ? "calibration_new" : "new", editScoreId: "" } }));
+  };
 
   const [filters, setFilters] = useState(() => initialScopeFilters({ mode: "month", anchor: localDate() }));
   const [primeSel, setPrimeSel] = useState([]);
@@ -80,12 +88,12 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
 
   const params = useMemo(() => ({
     ...scopeParams(filters),
-    evaluationType: PRODUCTION_TYPES_CSV,
+    evaluationType: isCalib ? "calibration" : PRODUCTION_TYPES_CSV,
     primeMonth: primeSel.length ? primeSel.join(",") : undefined,
     pickingPrime: pickingPrime || undefined,
     contested: contestedOnly ? "yes" : undefined,
     closureCode: closureQ.trim() || undefined,
-  }), [filters, primeSel, pickingPrime, contestedOnly, closureQ]);
+  }), [filters, primeSel, pickingPrime, contestedOnly, closureQ, isCalib]);
 
   useEffect(() => { setPage(1); }, [params]);
 
@@ -131,7 +139,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
         if (!done) out.Grille = gridNameOf(list[i]);
         return out;
       });
-      exportToXlsx(`Evaluations_${localDate()}.xlsx`, wb);
+      exportToXlsx(`${isCalib ? "Calibrages" : "Evaluations"}_${localDate()}.xlsx`, wb);
     } catch {
       setErr("Impossible d'exporter en Excel.");
     }
@@ -206,12 +214,12 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
 
       <div className="card" style={{ padding: 0 }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--border)", flexWrap: "wrap" }}>
-          <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>Évaluations {loading ? "" : `(${total})`}</div>
+          <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{noun} {loading ? "" : `(${total})`}</div>
           <div style={{ display: "flex", gap: 8 }}>
             <button className="btn btn--ghost btn--sm" type="button" onClick={() => setTick((x) => x + 1)} disabled={loading}>Actualiser</button>
             <button className="btn btn--ghost btn--sm" type="button" onClick={onExport} disabled={loading || !total}>Exporter Excel</button>
             {canCreate && (
-              <button className="btn btn--sm" type="button" onClick={openNew}><Ico n="plus" /> Nouvelle évaluation</button>
+              <button className="btn btn--sm" type="button" onClick={openNew}><Ico n="plus" /> {isCalib ? "Nouveau calibrage" : "Nouvelle évaluation"}</button>
             )}
           </div>
         </div>
@@ -254,7 +262,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
                   </tr>
                 );
               })}
-              {!loading && items.length === 0 && <tr><td colSpan={14} className="empty-state"><div className="empty-state__text">Aucune évaluation pour ces filtres.</div></td></tr>}
+              {!loading && items.length === 0 && <tr><td colSpan={14} className="empty-state"><div className="empty-state__text">{isCalib ? "Aucun calibrage pour ces filtres." : "Aucune évaluation pour ces filtres."}</div></td></tr>}
               {loading && <tr><td colSpan={14} style={{ color: "var(--muted)", padding: 16 }}>Chargement…</td></tr>}
             </tbody>
           </table>
