@@ -9,11 +9,27 @@ const Score = require("../models/Score");
 const Coaching = require("../models/Coaching");
 const { autoValidationCutoff } = require("./businessDays");
 const { getSetting } = require("./settings");
+const AppSetting = require("../models/AppSetting");
+
+/**
+ * Non rétroactif : seules les fiches créées à partir de l'activation de la règle sont concernées
+ * (date mémorisée au premier passage). AUTO_VALIDATION_SINCE=AAAA-MM-JJ (kcq.env) force une autre date,
+ * par exemple une date ancienne pour appliquer la règle à l'historique.
+ */
+async function validationSince(now) {
+  const env = String(process.env.AUTO_VALIDATION_SINCE || "").trim();
+  if (env && !Number.isNaN(new Date(env).getTime())) return new Date(env);
+  await AppSetting.updateOne({ key: "autoValidationSince" }, { $setOnInsert: { value: now.toISOString() } }, { upsert: true });
+  const row = await AppSetting.findOne({ key: "autoValidationSince" }).lean();
+  const d = new Date(row?.value || now);
+  return Number.isNaN(d.getTime()) ? now : d;
+}
 
 const SYSTEM_COMMENT = "Validée automatiquement par le système (7 jours ouvrés sans validation de l'agent).";
 
 async function runAutoValidation(now = new Date()) {
   const cutoff = autoValidationCutoff(now);
+  const since = await validationSince(now);
   const out = { scores: 0, coachings: 0 };
   if (await getSetting("pilotEvaluationValidationEnabled")) {
     // Date de référence : la réévaluation éventuelle, sinon la création de la fiche
@@ -22,6 +38,7 @@ async function runAutoValidation(now = new Date()) {
         pilotValidated: { $ne: true },
         contested: { $ne: true },
         calibrationSession: null,
+        createdAt: { $gte: since },
         $or: [{ reevaluatedAt: null, createdAt: { $lte: cutoff } }, { reevaluatedAt: { $lte: cutoff } }],
       },
       { $set: { pilotValidated: true, pilotValidatedAt: now, validatedBySystem: true, pilotValidationComment: SYSTEM_COMMENT } }
@@ -29,7 +46,7 @@ async function runAutoValidation(now = new Date()) {
     out.scores = r.modifiedCount || 0;
   }
   const c = await Coaching.updateMany(
-    { pilotAcknowledged: { $ne: true }, createdAt: { $lte: cutoff } },
+    { pilotAcknowledged: { $ne: true }, createdAt: { $gte: since, $lte: cutoff } },
     { $set: { pilotAcknowledged: true, pilotAcknowledgedAt: now, validatedBySystem: true } }
   );
   out.coachings = c.modifiedCount || 0;
