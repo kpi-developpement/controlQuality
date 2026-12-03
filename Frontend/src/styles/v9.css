@@ -273,11 +273,10 @@ html.dark .filters-card .mselect__control{background:rgba(255,255,255,0.08) !imp
 .modal-overlay{z-index:var(--z-modal)}
 .kselect__menu,.cmd-menu{z-index:var(--z-popover) !important}
 .mselect__menu-portal{z-index:var(--z-popover) !important}
-/* Chaque carte isole ses z-index internes (en-têtes collants, info-bulles…) ;
-   la carte survolée ou active passe devant ses voisines (info-bulles qui débordent) */
-.card{isolation:isolate}
-.card:hover,.card:focus-within{z-index:3}
-.filters-card{z-index:4}
+/* Les cartes ne créent PAS de contexte d'empilement : une fenêtre modale déclarée dans une carte
+   doit pouvoir passer au-dessus de la topbar et de la sidebar. Les menus sont rendus dans <body>. */
+.card{isolation:auto}
+.data-table thead th,.card table thead th{z-index:1}
 
 /* ----- Menus react-select (rendus dans <body>) : même style que les autres menus ----- */
 .mselect__menu{border-radius:14px !important;border:1px solid var(--v9-line) !important;
