@@ -1,0 +1,38 @@
+/* =====================================================================
+   design/transitions.css — TRANSITIONS DE TOUT
+   - Changement de page : faisceau lumineux qui balaie le contenu
+     (classe .content.is-entering posée par AppShell).
+   - Tous les contrôles (boutons, liens, champs, onglets, pastilles) ont
+     une transition douce par défaut — sélecteurs :where() à spécificité
+     nulle : les règles propres à chaque composant restent prioritaires.
+   - Anneau de focus clavier néon.
+   ===================================================================== */
+
+/* ---- Changement de page : balayage ---- */
+.content.is-entering::before{content:"";position:fixed;z-index:40;pointer-events:none;top:0;height:140px;
+  left:calc(var(--sb-w) + var(--sb-gap,0px) * 2);right:0;
+  background:
+    linear-gradient(180deg,transparent 0%,color-mix(in srgb,var(--primary) 7%,transparent) 80%,color-mix(in srgb,var(--c-cyan) 45%,transparent) 99%,transparent 100%);
+  box-shadow:0 1px 0 color-mix(in srgb,var(--c-cyan) 60%,transparent),0 0 24px color-mix(in srgb,var(--primary) 45%,transparent);
+  animation:trScan 820ms cubic-bezier(.4,0,.2,1) forwards}
+.shell--collapsed .content.is-entering::before{left:calc(var(--sb-wc) + var(--sb-gap,0px) * 2)}
+@keyframes trScan{0%{transform:translateY(-140px);opacity:0}15%{opacity:1}100%{transform:translateY(100vh);opacity:0}}
+
+/* ---- Transitions par défaut de tous les contrôles ---- */
+:where(button,a,.input,select,textarea,.badge,.chip,.seg button,.g-seg button,[role="tab"],summary,label){
+  transition:color 180ms var(--ease-out),background-color 180ms var(--ease-out),border-color 180ms var(--ease-out),
+    box-shadow 220ms var(--ease-out),transform 180ms var(--ease-out),opacity 180ms var(--ease-out)}
+:where(button,[role="tab"],summary):active{transform:scale(0.97)}
+
+/* Onglets / segments : le bouton actif « s'allume » */
+.seg button,.g-seg button,[role="tab"]{position:relative}
+.seg button[aria-pressed="true"],.seg .is-active,.g-seg .is-on,.g-seg [aria-pressed="true"],[role="tab"][aria-selected="true"]{
+  box-shadow:0 4px 14px -6px color-mix(in srgb,var(--primary) 60%,transparent),inset 0 0 0 1px color-mix(in srgb,var(--primary) 25%,transparent)}
+
+/* ---- Focus clavier néon ---- */
+:where(button,a,[tabindex],summary):focus-visible{outline:none;
+  box-shadow:0 0 0 2px var(--panel),0 0 0 4px color-mix(in srgb,var(--primary) 65%,transparent),0 0 18px color-mix(in srgb,var(--c-cyan) 40%,transparent)}
+
+/* ---- Mode léger / réduire les animations ---- */
+html.perf-lite .content.is-entering::before{display:none}
+@media (prefers-reduced-motion: reduce){.content.is-entering::before{display:none}}

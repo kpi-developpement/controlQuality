@@ -76,7 +76,7 @@ export default function AdminAudit() {
             <option value="DELETE_EVALUATION">Suppression</option>
             <option value="UPDATE_EVALUATION">Modification</option>
           </Select>
-          <button className="btn btn--ghost" onClick={doExport} disabled={loading}>Exporter Excel</button>
+          <button className="btn btn--ghost" onClick={doExport} disabled={loading} style={{ flexShrink: 0, whiteSpace: "nowrap" }}>Exporter Excel</button>
           <button className="btn btn--ghost" onClick={load} disabled={loading}><Ico n="refresh" /></button>
         </div>
       </div>

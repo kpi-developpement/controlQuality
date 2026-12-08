@@ -1,0 +1,74 @@
+/* =====================================================================
+   design/text.css — TEXTE VIVANT (toutes les pages)
+   - Titres de page : dégradé encre → bleu → violet avec reflet qui passe,
+     révélation à l'entrée, soulignement néon ; décodage des lettres
+     (components/fx/textFx.js).
+   - Titres sans icône : barre lumineuse devant.
+   - Sous-titres : arrivée décalée.
+   - Valeurs KPI : chiffres tabulaires en dégradé, comptage animé (textFx.js).
+   - Liens, sélection de texte, en-têtes de tableaux.
+   ===================================================================== */
+
+/* ---- Titres de page ---- */
+.content .page-title,.content .dash-head__title{position:relative;
+  background:linear-gradient(100deg,var(--heading) 0%,var(--heading) 38%,var(--primary) 48%,var(--c-violet) 54%,var(--c-cyan) 58%,var(--heading) 68%,var(--heading) 100%) !important;
+  background-size:260% 100% !important;background-position:100% 0;
+  -webkit-background-clip:text !important;background-clip:text !important;-webkit-text-fill-color:transparent !important;
+  animation:tReveal 700ms var(--ease-out) backwards,tShine 7s linear 900ms infinite}
+html.dark .content .page-title,html.dark .content .dash-head__title{
+  background:linear-gradient(100deg,#eef2ff 0%,#eef2ff 38%,#8aacff 48%,#b79cff 54%,#5fd4f0 58%,#eef2ff 68%,#eef2ff 100%) !important;
+  background-size:260% 100% !important;-webkit-background-clip:text !important;background-clip:text !important}
+/* L'icône garde sa pastille blanche */
+.content .page-title svg,.content .page-title .ico{-webkit-text-fill-color:#fff !important}
+
+/* Soulignement néon */
+.content .page-title::after,.content .dash-head__title::after{content:"" !important;display:block !important;position:absolute;left:0;bottom:-7px;
+  width:56px;height:3px;border-radius:3px;background:var(--grad-accent);
+  box-shadow:0 0 10px color-mix(in srgb,var(--primary) 70%,transparent),0 0 2px var(--c-cyan);
+  transform-origin:left;animation:tLine 800ms var(--ease-out) 250ms backwards}
+.content .page-title:has(svg,.ico)::after{left:46px}
+
+/* Titres sans icône : barre lumineuse devant */
+.content .page-title:not(:has(svg,.ico))::before{content:"";display:inline-block;width:5px;height:26px;border-radius:4px;flex-shrink:0;
+  background:linear-gradient(180deg,var(--c-cyan),var(--primary) 55%,var(--c-violet));
+  box-shadow:0 0 12px color-mix(in srgb,var(--primary) 70%,transparent);animation:tBar 2.8s ease-in-out infinite}
+.content .page-title:not(:has(svg,.ico)){display:flex;align-items:center;gap:12px}
+
+/* Sous-titres : arrivent juste après le titre */
+.content .page-title + div,.content .dash-head__sub{animation:tSub 600ms var(--ease-out) 180ms backwards;letter-spacing:0.005em}
+
+/* ---- Valeurs KPI ---- */
+.stat-card__value,.mini-stat__value,.dash-count__value,.dash-hero__value,.g-stat__value{font-variant-numeric:tabular-nums;letter-spacing:-0.02em}
+.stat-card__value,.mini-stat__value{
+  background:linear-gradient(90deg,var(--heading),color-mix(in srgb,var(--primary) 70%,var(--heading))) !important;
+  -webkit-background-clip:text !important;background-clip:text !important;-webkit-text-fill-color:transparent !important}
+html.dark .stat-card__value,html.dark .mini-stat__value{background:linear-gradient(90deg,#f1f4ff,#9db8ff) !important;-webkit-background-clip:text !important;background-clip:text !important}
+
+/* ---- En-têtes de tableaux ---- */
+.data-table thead th,.g-grid thead th,.content table thead th{letter-spacing:0.07em !important;transition:color var(--dur-fast)}
+.data-table thead th:hover,.g-grid thead th:hover{color:var(--primary) !important}
+
+/* ---- Liens du contenu : soulignement qui se dessine ---- */
+.content a:not(.btn):not(.btn-primary):not(.btn--ghost):not([class*="nav"]){
+  background-image:linear-gradient(90deg,var(--primary),var(--c-violet));background-size:0% 1.5px;background-repeat:no-repeat;background-position:0 100%;
+  text-decoration:none;transition:background-size var(--dur-slow) var(--ease-out),color var(--dur-fast)}
+.content a:not(.btn):not(.btn-primary):not(.btn--ghost):not([class*="nav"]):hover{background-size:100% 1.5px}
+
+/* ---- Sélection de texte ---- */
+::selection{background:color-mix(in srgb,var(--primary) 26%,transparent);color:var(--heading)}
+html.dark ::selection{background:rgba(110,150,255,0.38);color:#fff}
+
+/* ---- États vides : l'icône flotte ---- */
+.g-empty svg,.empty-state svg{animation:aFloat 4.5s ease-in-out infinite}
+
+@keyframes tReveal{from{clip-path:inset(0 100% 0 0);opacity:0.2;transform:translateX(-6px)}to{clip-path:inset(0 -10% -20% 0);opacity:1;transform:none}}
+@keyframes tShine{0%{background-position:100% 0}45%,100%{background-position:0% 0}}
+@keyframes tLine{from{transform:scaleX(0);opacity:0}to{transform:scaleX(1);opacity:1}}
+@keyframes tBar{0%,100%{opacity:0.75;transform:scaleY(0.85)}50%{opacity:1;transform:scaleY(1)}}
+@keyframes tSub{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+html.kcq-paused .content .page-title,html.kcq-paused .content .dash-head__title,html.kcq-paused .page-title::before,
+html.kcq-paused .g-empty svg,html.kcq-paused .empty-state svg{animation-play-state:paused}
+html.perf-lite .content .page-title,html.perf-lite .content .dash-head__title,html.perf-lite .content .page-title::after,
+html.perf-lite .content .page-title::before,html.perf-lite .content .page-title + div,html.perf-lite .content .dash-head__sub,
+html.perf-lite .g-empty svg,html.perf-lite .empty-state svg{animation:none}

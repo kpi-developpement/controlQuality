@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import { watchText } from "./textFx.js";
 
 /**
  * Effets interactifs « 2080 » (styles : styles/design/interactive.css)
@@ -11,7 +12,8 @@ import { createPortal } from "react-dom";
  * Tout passe par transform / variables CSS, regroupé dans un seul requestAnimationFrame.
  * Désactivé en mode léger, si « réduire les animations » ou sur écran tactile.
  */
-const TILT_SEL = ".g-stat,.stat-card,.dash-card";
+const TILT_SEL = ".g-stat,.stat-card,.dash-card,.mini-stat,.card";
+const TILT_MAX_W = 420, TILT_MAX_H = 240; // seules les petites cartes s'inclinent
 const MAG_SEL = ".btn:not(.btn--ghost):not(:disabled),.btn-primary:not(:disabled)";
 const LENS = 440;
 
@@ -28,6 +30,7 @@ export default function InteractiveFX({ enabled = true }) {
 
     const root = document.documentElement;
     root.classList.add("fx-on");
+    const stopText = watchText(document.querySelector(".content"));
     let x = -9999, y = -9999, raf = 0, target = null;
     let tilted = null, magnet = null, sideHover = false;
     const sidebar = () => document.querySelector(".sidebar");
@@ -65,10 +68,11 @@ export default function InteractiveFX({ enabled = true }) {
       }
 
       // Cartes inclinables
-      const card = target?.closest?.(TILT_SEL) || null;
+      let card = target?.closest?.(TILT_SEL) || null;
+      let r = card ? card.getBoundingClientRect() : null;
+      if (card && (r.width > TILT_MAX_W || r.height > TILT_MAX_H || card.closest(".modal,.scorem,.sidebar"))) { card = null; r = null; }
       if (card !== tilted) clearTilt();
       if (card) {
-        const r = card.getBoundingClientRect();
         const px = (x - r.left) / r.width - 0.5, py = (y - r.top) / r.height - 0.5;
         card.style.setProperty("--ry", `${(px * 9).toFixed(2)}deg`);
         card.style.setProperty("--rx", `${(-py * 9).toFixed(2)}deg`);
@@ -123,6 +127,7 @@ export default function InteractiveFX({ enabled = true }) {
       document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
       onLeave();
+      stopText();
       root.classList.remove("fx-on", "fx-active");
     };
   }, [enabled]);
