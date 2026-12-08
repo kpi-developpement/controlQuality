@@ -1,5 +1,5 @@
 # Project: controlQuality
-_llm_extractor v3.0 · 2026-12-08 11:55 · 19 files · ~7,892 tokens_
+_llm_extractor v3.0 · 2026-12-08 11:56 · 19 files · ~7,892 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
