@@ -1,0 +1,42 @@
+/* =====================================================================
+   design/cards.css — cartes, cartes de statistiques, panneaux de filtres,
+   cartes du tableau de bord.
+   ===================================================================== */
+
+/* ---- Carte générique : surface blanche teintée, liseré dégradé en tête ---- */
+.card{position:relative;border-radius:var(--radius-lg);border:1px solid var(--border);background:var(--panel-tint);box-shadow:var(--shadow);
+  transition:border-color var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out),transform var(--dur) var(--ease-out)}
+.card::before{content:"" !important;display:block !important;position:absolute;inset:0 0 auto 0;height:3px;border-radius:var(--radius-lg) var(--radius-lg) 0 0;
+  background:var(--grad-accent);opacity:0;transform:scaleX(0.4);transform-origin:left;pointer-events:none;
+  transition:opacity var(--dur) var(--ease-out),transform var(--dur-slow) var(--ease-out)}
+.card::after{display:none !important}
+.card:hover{border-color:color-mix(in srgb,var(--primary) 22%,var(--border));box-shadow:var(--shadow-md);transform:none}
+.card:hover::before{opacity:1;transform:scaleX(1)}
+html.dark .card,html.dark .card:hover{background:var(--panel-tint)}
+/* Les cartes qui contiennent un tableau ne « sautent » pas */
+.card:has(> table),.card:has(.data-table){overflow:hidden}
+
+/* ---- Cartes de statistiques historiques (stat-card / kpi / dash-card) ---- */
+.stat-card,html.dark .stat-card{background:var(--panel-tint) !important;border:1px solid var(--border) !important;border-radius:var(--radius-lg) !important;
+  box-shadow:var(--shadow) !important;transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out),border-color var(--dur)}
+.stat-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-md),0 0 0 3px color-mix(in srgb,var(--primary) 7%,transparent) !important;
+  border-color:color-mix(in srgb,var(--primary) 24%,var(--border)) !important}
+
+/* ---- Tableau de bord : cartes colorées mais lisibles ---- */
+.dash-card{border-radius:var(--radius-lg) !important;border:1px solid var(--border) !important;box-shadow:var(--shadow) !important;
+  transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out),border-color var(--dur) !important}
+.dash-card:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg) !important;border-color:color-mix(in srgb,var(--primary) 26%,var(--border)) !important}
+
+/* ---- Panneau de filtres : bandeau clair avec liseré dégradé ---- */
+.filters-card,html.dark .filters-card{
+  --muted:#6b7895;color:var(--text);
+  background:
+    linear-gradient(var(--panel),var(--panel)) padding-box,
+    linear-gradient(120deg,color-mix(in srgb,var(--primary) 35%,var(--border)),var(--border) 40%,color-mix(in srgb,var(--c-violet) 30%,var(--border))) border-box !important;
+  border:1px solid transparent !important;box-shadow:var(--shadow) !important;padding:12px 14px}
+html.dark .filters-card{--muted:#8590ab}
+.filters-card::before,.filters-card::after{display:none !important}
+.filters-card .label,.filters-card label{color:var(--text-secondary) !important;font-size:var(--fs-xs);font-weight:650;letter-spacing:0;text-transform:none}
+.filters-card .label:focus-within,.filters-card label:focus-within{color:var(--primary) !important}
+.filters-card .btn--ghost,.filters-card .btn-outline{background:var(--panel);border-color:var(--border-strong);color:var(--text)}
+.filters-card .filters-grid{gap:10px 12px !important}

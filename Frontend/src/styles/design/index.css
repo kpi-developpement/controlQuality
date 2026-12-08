@@ -1,0 +1,26 @@
+/* =====================================================================
+   design/index.css — point d'entrée du design system (chargé en dernier
+   dans main.jsx, après les anciennes couches qu'il remplace).
+
+   Un fichier par thème, pour faire évoluer le design sans tout relire :
+     tokens.css    couleurs, ombres, rayons, densité, mouvement (commencer ici)
+     base.css      toile de fond, typographie, en-têtes de page
+     shell.css     sidebar, barre supérieure, recherche, notifications
+     cards.css     cartes, cartes de stats, panneaux de filtres
+     forms.css     champs, listes déroulantes, cases à cocher
+     buttons.css   boutons et badges
+     tables.css    tous les tableaux
+     modals.css    modales et panneau latéral
+     datagrid.css  composants de la grille (cartes KPI, barre d'outils, sélection…)
+     motion.css    animations et keyframes partagées
+   ===================================================================== */
+@import "./tokens.css";
+@import "./base.css";
+@import "./shell.css";
+@import "./cards.css";
+@import "./forms.css";
+@import "./buttons.css";
+@import "./tables.css";
+@import "./modals.css";
+@import "./datagrid.css";
+@import "./motion.css";

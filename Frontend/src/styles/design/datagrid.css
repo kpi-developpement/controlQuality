@@ -1,33 +1,8 @@
 /* =====================================================================
-   KCQ — Phases 2 à 6 : bandeau KPI, barre d'outils, grille de données,
-   panneau latéral, actions groupées, micro-interactions.
+   design/datagrid.css — composants de la grille de données (préfixe g-) :
+   cartes KPI, barre d'outils, pastilles de filtres, grille, panneau latéral,
+   actions groupées, squelettes, état vide.
    ===================================================================== */
-
-/* ---------- Ambiance : toile légèrement teintée, sans animation ---------- */
-body{background:
-  radial-gradient(1200px 420px at 30% -160px,color-mix(in srgb,var(--primary) 9%,transparent),transparent 70%),
-  radial-gradient(900px 380px at 100% -120px,rgba(20,184,196,0.07),transparent 70%),
-  var(--bg) no-repeat;background-attachment:fixed}
-html.dark body{background:
-  radial-gradient(1200px 420px at 30% -160px,rgba(91,140,255,0.10),transparent 70%),
-  radial-gradient(900px 380px at 100% -120px,rgba(20,184,196,0.06),transparent 70%),
-  var(--bg) no-repeat;background-attachment:fixed}
-
-/* Sidebar : profondeur et pilule active lumineuse */
-.sidebar,html.dark .sidebar{background:
-  radial-gradient(140% 50% at 0% 0%,rgba(59,111,245,0.16),transparent 60%),
-  linear-gradient(180deg,#0e1424 0%,#0a0f1c 100%) !important}
-.nav__glider{background:linear-gradient(90deg,rgba(59,111,245,0.28),rgba(59,111,245,0.10)) !important;
-  box-shadow:inset 0 0 0 1px rgba(122,162,255,0.18),0 6px 18px -8px rgba(59,111,245,0.55) !important}
-.nav__item--active .nav__icon{color:#9db8ff}
-
-/* Titre de page : pastille d'icône teintée */
-.page-title .ico,.page-title svg{background:linear-gradient(135deg,color-mix(in srgb,var(--primary) 14%,var(--panel)),var(--panel)) !important;
-  color:var(--primary) !important;border-color:var(--primary-border) !important}
-
-/* Cartes : filet lumineux au survol */
-.card{position:relative}
-.card.g-table:hover,.g-stat:hover{border-color:color-mix(in srgb,var(--primary) 22%,var(--border))}
 
 /* ---------- Phase 2 : cartes KPI « bento » ---------- */
 .g-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -114,7 +89,7 @@ html.dark body{background:
 .g-plus:hover svg{transform:rotate(90deg) !important}
 .g-scroll{overflow:auto;max-height:calc(100vh - 210px);position:relative}
 .g-grid{border-collapse:separate;border-spacing:0}
-.g-grid thead th{position:sticky;top:0;z-index:2;white-space:nowrap;background:color-mix(in srgb,var(--panel-2) 92%,transparent) !important;
+.g-grid thead th{position:sticky;top:0;z-index:2;white-space:nowrap;background:var(--th-bg) !important;
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
 .g-scroll.is-scrolled .g-grid thead th{box-shadow:0 1px 0 var(--border),0 6px 12px -8px rgba(16,24,40,0.18)}
 .g-grid td{vertical-align:middle}
@@ -199,11 +174,6 @@ html.dark .g-avatar{color:hsl(var(--av-h) 80% 80%);background:hsl(var(--av-h) 35
 .g-pop__reset{width:100%;margin-top:4px;padding:6px 8px;border:none;border-top:1px solid var(--border);background:none;text-align:left;color:var(--primary);font:inherit;font-size:var(--fs-xs);font-weight:600;cursor:pointer}
 
 /* ---------- Phase 5 : panneau latéral & barre groupée ---------- */
-.modal-overlay--drawer{justify-content:flex-end !important;align-items:stretch !important;padding:0 !important;background:rgba(15,23,42,0.18) !important;backdrop-filter:none !important}
-.scorem--drawer{width:min(560px,100vw) !important;max-width:none !important;height:100vh !important;max-height:none !important;border-radius:0 !important;
-  border:none !important;border-left:1px solid var(--border) !important;animation:gDrawer 320ms var(--ease-out) both !important;display:flex;flex-direction:column}
-.scorem--drawer .scorem__items{flex:1;overflow:auto}
-.scorem__keys{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;margin-right:4px}
 
 .g-bulk{position:fixed;left:50%;bottom:22px;z-index:900;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 14px;border-radius:999px;
   background:#101828;color:#fff;box-shadow:0 18px 40px -12px rgba(16,24,40,0.55),0 0 0 1px rgba(255,255,255,0.06) inset;
@@ -223,23 +193,9 @@ html.dark .g-avatar{color:hsl(var(--av-h) 80% 80%);background:hsl(var(--av-h) 35
 .btn--ghost:hover svg[class*="ico"]{transform:translateY(-1px)}
 .btn--ghost:active,.btn:active,.g-tbtn:active,.g-seg__btn:active{transform:scale(0.97)}
 
-@keyframes gIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@keyframes gRow{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
-@keyframes gChip{from{opacity:0;transform:scale(0.9)}to{opacity:1;transform:none}}
-@keyframes gBar{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-@keyframes gShimmer{from{background-position:100% 0}to{background-position:-100% 0}}
-@keyframes gPop{0%{transform:scale(0.5)}60%{transform:scale(1.2)}100%{transform:scale(1)}}
-@keyframes gPopIn{from{opacity:0;transform:scale(0.96) translateY(-4px)}to{opacity:1;transform:none}}
-@keyframes gDrawer{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
-@keyframes gBulk{from{opacity:0;transform:translate(-50%,16px) scale(0.96)}to{opacity:1;transform:translate(-50%,0)}}
-
 html.perf-lite .g-row,html.perf-lite .g-stat{animation:none}
 @media (prefers-reduced-motion: reduce){.g-row,.g-stat,.g-chip,.g-bulk,.scorem--drawer{animation:none !important}}
 .g-badges{display:flex;flex-wrap:wrap;gap:4px;max-width:220px}
-.scorem--drawer .scorem__head{gap:10px}
-.scorem__keys{white-space:nowrap}
-.scorem__keys kbd{font-size:10px}
-@media (max-width:1400px){.scorem__keys{display:none}}
 .g-stat::after{opacity:0.6}
 /* Actions : boutons-icônes compacts, révélés au survol */
 .g-iconacts{display:flex;gap:2px;justify-content:flex-end;flex-wrap:nowrap}
@@ -266,3 +222,11 @@ html.perf-lite .g-row,html.perf-lite .g-stat{animation:none}
 .g-scroll.has-x .g-grid .g-actions{box-shadow:-8px 0 10px -8px rgba(16,24,40,0.14)}
 .g-row:hover .g-actions{background:var(--v9-row-hover) !important}
 .g-row.is-selected .g-actions{background:color-mix(in srgb,var(--primary) 6%,var(--panel)) !important}
+
+/* Cartes KPI : fond teinté selon le ton */
+.g-stat{background:
+  radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--tone) 12%,transparent),transparent 60%),
+  linear-gradient(180deg,color-mix(in srgb,var(--tone) 4%,var(--panel)),var(--panel)) !important}
+.g-stat__value{background:linear-gradient(90deg,var(--heading),color-mix(in srgb,var(--tone) 70%,var(--heading)));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.g-table__head{background:linear-gradient(90deg,color-mix(in srgb,var(--primary) 5%,var(--panel)),var(--panel) 60%)}
+.g-badges{flex-direction:column;align-items:flex-start;max-width:none;min-width:116px}

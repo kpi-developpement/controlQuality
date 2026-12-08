@@ -1,0 +1,124 @@
+/* =====================================================================
+   design/shell.css — cadre de l'application : sidebar (rail repliable),
+   barre supérieure collante, recherche Ctrl+K, notifications, assistant IA.
+   ===================================================================== */
+/* ===================== 1. SIDEBAR / RAIL ===================== */
+.sidebar,html.dark .sidebar{top:0 !important;left:0 !important;height:100vh !important;width:var(--sb-w);border-radius:0 !important;
+  border:none !important;border-right:1px solid var(--side-line) !important;background:var(--side-bg) !important;box-shadow:none !important;
+  transition:width var(--dur-slow) var(--ease-out)}
+.shell--collapsed .sidebar{width:var(--sb-wc)}
+.main{margin-left:var(--sb-w) !important;width:calc(100% - var(--sb-w)) !important;transition:margin-left var(--dur-slow) var(--ease-out),width var(--dur-slow) var(--ease-out)}
+.shell--collapsed .main{margin-left:var(--sb-wc) !important;width:calc(100% - var(--sb-wc)) !important}
+
+.sidebar__top{padding:14px 14px 10px}
+.brand{gap:10px}
+.brand__mark{width:30px;height:30px;border-radius:8px;box-shadow:none}
+.brand__mark img{width:30px !important;height:30px !important}
+.brand__name{font-size:0.95rem;font-weight:700;letter-spacing:-0.01em}
+.brand__sub{font-size:0.625rem;letter-spacing:0.08em;color:#667085}
+
+.nav{padding:4px 8px 12px}
+.nav__section{margin-top:14px}
+.nav__section:first-of-type{margin-top:4px}
+.nav__title{font-size:0.625rem;font-weight:600;letter-spacing:0.08em;color:#667085;padding:0 10px 6px}
+.nav__item{height:32px;padding:0 10px;gap:10px;border-radius:var(--radius);font-size:var(--fs-sm);font-weight:500;color:var(--side-text);
+  transition:color var(--dur-fast) var(--ease-out),background-color var(--dur-fast) var(--ease-out)}
+.nav__item:hover:not(.nav__item--active){background:rgba(255,255,255,0.05);color:#fff}
+.nav__item--active .nav__label{font-weight:600}
+.nav__icon{width:18px;height:18px;font-size:0.95rem}
+.nav__item:hover .nav__icon{transform:none}
+
+/* Indicateur actif : pilule neutre + barre d'accent qui glisse */
+.nav__glider{border-radius:var(--radius);background:rgba(255,255,255,0.08) !important;box-shadow:none !important;
+  transition:transform var(--dur-slow) var(--ease-out),height var(--dur) var(--ease-out),width var(--dur) var(--ease-out),opacity var(--dur-fast)}
+.nav__glider::after{content:"";position:absolute;left:0;top:7px;bottom:7px;width:3px;border-radius:0 3px 3px 0;background:var(--primary-light) !important;inset:7px auto 7px 0}
+
+.shell--collapsed .nav{padding:4px 8px 12px}
+.shell--collapsed .nav__item{justify-content:center;padding:0}
+.shell--collapsed .nav__title{height:1px;margin:6px 8px 8px;background:var(--side-line)}
+.shell--collapsed .sidebar__top{padding:14px 0 10px}
+
+.sidebar__bottom{padding:8px;border-top:1px solid var(--side-line)}
+.usercard{padding:6px;gap:8px;border-radius:var(--radius);background:transparent;box-shadow:none}
+.usercard:hover{background:rgba(255,255,255,0.05)}
+.usercard__avatar{width:28px;height:28px;border-radius:999px;font-size:0.7rem}
+.usercard__name{font-size:var(--fs-sm)}
+.usercard__role{font-size:0.625rem}
+.sidebar .iconbtn{color:var(--side-text)}
+.sidebar .iconbtn:hover{background:rgba(255,255,255,0.07);color:#fff}
+
+/* Infobulle du rail (rendue en position fixe par AppShell) */
+.rail-tip{position:fixed;z-index:var(--z-popover,3000);pointer-events:none;padding:5px 9px;border-radius:6px;font-size:var(--fs-xs);font-weight:600;
+  color:#fff;background:#1d2939;box-shadow:var(--shadow-md);white-space:nowrap;transform:translateY(-50%);
+  animation:railTipIn var(--dur) var(--ease-out)}
+.rail-tip::before{content:"";position:absolute;left:-4px;top:50%;width:8px;height:8px;background:inherit;transform:translateY(-50%) rotate(45deg);border-radius:1px}
+
+/* ===================== 1. TOPBAR collante translucide ===================== */
+.topbar,html.dark .topbar{position:sticky !important;top:0 !important;margin:0 !important;height:var(--topbar-h);border-radius:0 !important;
+  padding:0 16px 0 12px;gap:12px;border:none !important;border-bottom:1px solid transparent !important;
+  background:color-mix(in srgb,var(--bg) 78%,transparent) !important;
+  backdrop-filter:saturate(180%) blur(12px) !important;-webkit-backdrop-filter:saturate(180%) blur(12px) !important;
+  box-shadow:none !important;transition:border-color var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out)}
+.topbar::after,.topbar::before{display:none !important}
+.topbar.is-scrolled{border-bottom-color:var(--border) !important;box-shadow:0 1px 2px rgba(16,24,40,0.04) !important}
+html.perf-lite .topbar{backdrop-filter:none !important;-webkit-backdrop-filter:none !important;background:var(--bg) !important}
+.topbar .iconbtn{width:32px;height:32px;border-radius:var(--radius);background:transparent;border:1px solid transparent;box-shadow:none}
+.topbar .iconbtn:hover{background:var(--panel-3);color:var(--text);border-color:transparent;box-shadow:none}
+
+/* Fil d'Ariane */
+.topbar__crumbs{display:flex;flex-direction:row !important;align-items:center;gap:6px;min-width:0;font-size:var(--fs-sm)}
+.topbar__section{color:var(--muted);font-weight:500;white-space:nowrap;text-transform:none !important;letter-spacing:0 !important;font-size:var(--fs-sm) !important}
+.topbar__section::after{content:"/";margin-left:6px;color:var(--border-strong)}
+.topbar__title{font-family:var(--font) !important;font-size:var(--fs-sm) !important;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Recherche / palette : compacte au repos, s'élargit au focus */
+.topbar__center{display:flex;justify-content:flex-end;flex:1;min-width:0}
+.search-wrapper{max-width:none !important;min-width:0 !important;flex:0 1 auto !important;width:240px;transition:width var(--dur-slow) var(--ease-out)}
+.search-wrapper:focus-within{width:min(440px,100%)}
+.search{height:32px;max-width:none;border-radius:var(--radius);background:var(--panel);border:1px solid var(--border-strong);box-shadow:var(--shadow-xs);padding:0 8px;gap:8px}
+.search:focus-within{max-width:none;border-color:var(--primary);box-shadow:var(--ring)}
+.search__input{font-size:var(--fs-sm)}
+.search__icon{color:var(--muted)}
+.kbd,kbd{font-size:0.625rem;padding:1px 5px;border-radius:4px;color:var(--muted);background:var(--panel-2);border:1px solid var(--border);border-bottom-width:1px}
+.cmd-menu{border-radius:var(--radius-lg) !important;border:1px solid var(--border) !important;box-shadow:var(--shadow-lg) !important;padding:4px}
+.cmd-menu__item{border-radius:var(--radius-sm);font-size:var(--fs-sm);padding:7px 10px}
+.cmd-menu__item--active{background:var(--primary-bg);color:var(--primary)}
+.topbar__actions{gap:4px}
+
+/* Pastille de notifications : jamais coupée, lisible */
+.notif-btn{overflow:visible !important}
+.notif-badge{position:absolute;top:-3px;right:-4px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+  background:var(--danger);color:#fff;font-size:0.625rem;font-weight:700;line-height:16px;text-align:center;
+  font-variant-numeric:tabular-nums;box-shadow:0 0 0 2px var(--bg);pointer-events:none;animation:badgePop var(--dur-slow) var(--ease-out)}
+
+/* Responsive : rail masqué sous 768px quand replié */
+@media (max-width:768px){
+  :root{--sb-w:60px}
+  .shell--collapsed .sidebar{width:0;border-right:none !important;overflow:hidden}
+  .shell--collapsed .main{margin-left:0 !important;width:100% !important}
+  .search-wrapper{width:160px}
+  .topbar__section{display:none}
+  .content{padding:14px 16px 32px}
+}
+
+/* Assistant IA : bouton flottant sobre */
+button[title="Assistant IA"]{width:44px !important;height:44px !important;border-radius:12px !important;background:var(--primary) !important;
+  border:none !important;box-shadow:var(--shadow-lg) !important;animation:none !important;bottom:20px !important;right:20px !important}
+button[title="Assistant IA"] svg{width:18px;height:18px}
+
+
+/* Sidebar : profondeur colorée + pilule active lumineuse */
+.sidebar,html.dark .sidebar{background:
+  radial-gradient(140% 45% at 0% 0%,rgba(59,111,245,0.22),transparent 60%),
+  radial-gradient(120% 40% at 100% 100%,rgba(139,92,246,0.14),transparent 65%),
+  linear-gradient(180deg,#0e1630 0%,#0a1024 100%) !important}
+.nav__glider{background:linear-gradient(90deg,rgba(59,111,245,0.34),rgba(91,76,240,0.14)) !important;
+  box-shadow:inset 0 0 0 1px rgba(138,172,255,0.22),0 8px 22px -10px rgba(59,111,245,0.7) !important}
+.nav__glider::after{background:linear-gradient(180deg,#8aacff,#06b6d4) !important}
+.nav__item--active .nav__icon{color:#a9c1ff}
+.nav__item:hover:not(.nav__item--active) .nav__icon{color:#c7d6ff;transform:translateX(2px)}
+.nav__icon{transition:transform var(--dur) var(--ease-out),color var(--dur-fast)}
+.brand__mark{box-shadow:0 6px 16px -6px rgba(59,111,245,0.8)}
+.usercard__avatar{background:var(--grad-primary) !important;color:#fff}
+.topbar.is-scrolled{background:color-mix(in srgb,var(--panel) 80%,transparent) !important}
+button[title="Assistant IA"]{background:var(--grad-primary) !important;box-shadow:var(--shadow-glow) !important}

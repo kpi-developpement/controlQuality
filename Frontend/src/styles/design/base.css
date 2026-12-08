@@ -1,0 +1,51 @@
+/* =====================================================================
+   design/base.css — toile de fond, typographie, en-têtes de page.
+   ===================================================================== */
+
+/* Toutes les tailles en rem (y compris les styles en ligne) suivent cette base : ≈ zoom 90 % */
+html{font-size:14.4px}
+body{font-size:var(--fs-base);line-height:1.5;color:var(--text);
+  background:
+    radial-gradient(1100px 520px at 12% -120px,var(--bg-mesh-1),transparent 70%),
+    radial-gradient(900px 480px at 100% -80px,var(--bg-mesh-2),transparent 70%),
+    radial-gradient(1000px 600px at 70% 110%,var(--bg-mesh-3),transparent 70%),
+    var(--bg) no-repeat;
+  background-attachment:fixed}
+
+/* Trame fine, statique (aucun coût CPU) */
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background-image:radial-gradient(color-mix(in srgb,var(--primary) 14%,transparent) 1px,transparent 1px);
+  background-size:22px 22px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,0.25) 40%,transparent 75%);
+  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,0.25) 40%,transparent 75%);opacity:0.55}
+html.perf-lite body::before{display:none}
+
+/* Ancien fond animé désactivé (remplacé par la toile ci-dessus) */
+.luxe-bg,.luxe-bg::before,.luxe-bg::after{background:none !important}
+.luxe-bg > *{display:none !important}
+
+.content{padding:20px 24px 40px;min-height:calc(100vh - var(--topbar-h))}
+@media (min-width:1600px){.content{padding-left:32px;padding-right:32px}}
+
+/* Chiffres alignés & codes techniques */
+.data-table td,.data-table th,.badge,.stat-card,.kpi,.dash-card,.pagination__info,
+[class*="__value"],[class*="__count"],time{font-variant-numeric:tabular-nums}
+.mono,code,kbd,.kbd,td[style*="monospace"]{font-family:var(--font-mono) !important;font-size:0.92em;letter-spacing:-0.01em}
+
+/* ---- En-tête de page ---- */
+.page{gap:16px}
+.page-head{margin-bottom:0;align-items:flex-end}
+.page-title,.dash-head__title{font-family:var(--font) !important;font-size:1.5rem !important;font-weight:750;letter-spacing:-0.025em;line-height:1.2;gap:12px;
+  background:none !important;-webkit-text-fill-color:currentColor !important;color:var(--heading)}
+.page-title::after,.dash-head__title::after,.dash-head__title::before{display:none !important}
+/* Pastille d'icône en dégradé */
+.page-title .ico,.page-title svg{width:34px;height:34px;padding:8px;border-radius:10px;font-size:1rem;flex-shrink:0;
+  background:var(--grad-primary) !important;color:#fff !important;-webkit-text-fill-color:#fff !important;border:none;
+  box-shadow:var(--shadow-glow),inset 0 1px 0 rgba(255,255,255,0.25) !important;transition:transform var(--dur-slow) var(--ease-spring)}
+.page-title:hover .ico,.page-title:hover svg{transform:rotate(-6deg) scale(1.05)}
+.page-head .page-title + div,.page-title + div,.dash-head__sub{color:var(--muted);font-size:var(--fs-sm);font-weight:450;margin-top:4px}
+
+/* Titres de sections dans les cartes */
+.card h2,.card h3,.section-title{color:var(--heading);letter-spacing:-0.01em}
+
+::selection{background:color-mix(in srgb,var(--primary) 22%,transparent)}

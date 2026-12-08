@@ -1,0 +1,47 @@
+/* =====================================================================
+   design/forms.css — champs, libellés, listes déroulantes (kselect et
+   react-select « mselect »), cases à cocher, dates.
+   ===================================================================== */
+
+.label{font-size:var(--fs-xs);font-weight:650;color:var(--text-secondary);gap:5px;letter-spacing:0;transition:color var(--dur-fast)}
+.label:focus-within{color:var(--primary)}
+
+/* ---- Champ : fond teinté au repos, blanc + halo coloré au focus ---- */
+.input,.kselect.input,
+.filters-card .input,.filters-card .kselect.input,html.dark .filters-card .input,html.dark .filters-card .kselect.input{
+  min-height:var(--h-control);padding:6px 11px;border-radius:var(--radius);font-size:var(--fs-sm);color:var(--text);
+  background:var(--field-bg);border:1px solid var(--field-border);box-shadow:inset 0 1px 2px rgba(20,40,100,0.04);
+  transition:border-color var(--dur-fast) var(--ease-out),box-shadow var(--dur) var(--ease-out),background-color var(--dur-fast)}
+.input:hover,.kselect.input:hover{background:var(--field-bg-hover);border-color:color-mix(in srgb,var(--primary) 40%,var(--field-border))}
+.input:focus,.kselect.input:focus,.kselect.input[aria-expanded="true"],.kselect.is-open,
+.filters-card .input:focus{background:var(--field-bg-hover);border-color:var(--primary);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent),0 6px 16px -10px color-mix(in srgb,var(--primary) 60%,transparent)}
+.input::placeholder{color:var(--muted);opacity:0.85}
+.input:disabled,.input[readonly]{background:var(--panel-3);color:var(--text-secondary)}
+textarea.input{min-height:76px;line-height:1.5}
+
+/* ---- react-select (MultiSelect) ---- */
+.mselect__control,.filters-card .mselect__control,html.dark .filters-card .mselect__control{
+  min-height:var(--h-control) !important;border-radius:var(--radius) !important;background:var(--field-bg) !important;
+  border-color:var(--field-border) !important;box-shadow:inset 0 1px 2px rgba(20,40,100,0.04) !important;transform:none !important}
+.mselect__control:hover{background:var(--field-bg-hover) !important;border-color:color-mix(in srgb,var(--primary) 40%,var(--field-border)) !important}
+.mselect__control--is-focused,.filters-card .mselect__control--is-focused{background:var(--field-bg-hover) !important;border-color:var(--primary) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent) !important}
+.mselect__menu{border-radius:var(--radius-lg) !important;border:1px solid var(--border) !important;box-shadow:var(--shadow-lg) !important;overflow:hidden;
+  animation:dPopIn 180ms var(--ease-out)}
+.mselect__option{border-radius:var(--radius-sm)}
+.mselect__option--is-focused{background:var(--primary-bg) !important}
+
+/* ---- Liste déroulante maison (kselect) ---- */
+.kselect__menu{border-radius:var(--radius-lg);border:1px solid var(--border);box-shadow:var(--shadow-lg)}
+.kselect__opt{border-radius:var(--radius-sm)}
+.kselect__opt.is-active:not(.is-disabled){padding-left:12px;background:var(--primary-bg)}
+.kselect__opt.is-selected{background:color-mix(in srgb,var(--primary) 12%,transparent)}
+.kselect__box.is-on{background:var(--grad-primary)}
+
+/* ---- Cases à cocher / radios ---- */
+input[type="checkbox"],input[type="radio"]{accent-color:var(--primary);width:15px;height:15px;cursor:pointer;transition:transform var(--dur-fast) var(--ease-spring)}
+input[type="checkbox"]:active,input[type="radio"]:active{transform:scale(0.88)}
+
+/* ---- Date ---- */
+input[type="date"].input,input[type="month"].input,input[type="time"].input{font-variant-numeric:tabular-nums}

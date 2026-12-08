@@ -1,0 +1,45 @@
+/* =====================================================================
+   design/tables.css — TOUS les tableaux de l'application (.data-table et
+   tableaux dans une carte) : en-tête teinté collant, lignes alternées,
+   survol avec rail d'accent, pagination.
+   ===================================================================== */
+
+.data-table,.card table:not(.nep__table){border-collapse:separate;border-spacing:0;width:100%;font-size:var(--fs-sm)}
+
+/* ---- En-tête : dégradé bleu pâle, texte encre ---- */
+.data-table thead th,.card table:not(.data-table):not(.nep__table) thead th,.content table:not(.nep__table) thead th{
+  position:sticky;top:0;z-index:2;
+  background:var(--th-bg) !important;color:var(--th-text) !important;
+  font-size:11px;font-weight:700;letter-spacing:0.05em;text-transform:uppercase;white-space:nowrap;
+  padding:9px var(--cell-x);border-bottom:1px solid color-mix(in srgb,var(--primary) 16%,var(--border)) !important;box-shadow:none}
+.data-table thead th:first-child,.card table thead th:first-child{border-top-left-radius:0}
+.data-table thead th:last-child,.card table thead th:last-child{border-top-right-radius:0}
+
+/* ---- Cellules ---- */
+.data-table tbody td,.card table:not(.data-table):not(.nep__table) tbody td,.content table:not(.nep__table) tbody td{
+  padding:var(--cell-y) var(--cell-x);border-bottom:1px solid var(--border);font-size:var(--fs-sm);color:var(--text);vertical-align:middle;
+  transition:background-color var(--dur-fast) var(--ease-out)}
+.data-table tbody tr:last-child td{border-bottom:none}
+
+/* ---- Lignes alternées ---- */
+.data-table tbody tr:nth-child(even) td,.content table:not(.nep__table) tbody tr:nth-child(even) td{background:var(--row-alt)}
+
+/* ---- Survol : teinte + rail d'accent dégradé à gauche ---- */
+.data-table tbody tr:hover td,.card table:not(.data-table):not(.nep__table) tbody tr:hover td,.content table:not(.nep__table) tbody tr:hover td{background:var(--row-hover);color:inherit}
+.data-table tbody tr td:first-child,.content table:not(.nep__table) tbody tr td:first-child{position:relative}
+.data-table tbody tr td:first-child::before,.content table:not(.nep__table) tbody tr td:first-child::before{
+  content:"";position:absolute;left:0;top:18%;bottom:18%;width:3px;border-radius:0 3px 3px 0;
+  background:var(--grad-accent) !important;transform:scaleY(0);transition:transform var(--dur) var(--ease-out)}
+.data-table tbody tr:hover td:first-child::before,.content table:not(.nep__table) tbody tr:hover td:first-child::before{transform:scaleY(1)}
+.data-table tbody tr:hover td:first-child,.content table:not(.nep__table) tbody tr:hover td:first-child{box-shadow:none;color:inherit}
+
+/* ---- Actions de ligne ---- */
+.row-actions{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+
+/* ---- Pagination ---- */
+.pagination{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pagination__info{font-size:var(--fs-xs);color:var(--muted);font-weight:600}
+
+/* ---- État vide historique ---- */
+.empty-state{padding:32px 16px !important;text-align:center;color:var(--muted)}
+.empty-state__text{font-size:var(--fs-sm)}

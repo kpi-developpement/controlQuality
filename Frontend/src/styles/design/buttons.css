@@ -1,0 +1,56 @@
+/* =====================================================================
+   design/buttons.css — boutons (principal, secondaire, danger, icône)
+   et badges.
+   ===================================================================== */
+
+/* ---- Principal : dégradé bleu → indigo, reflet au survol ---- */
+.btn,.btn-primary{position:relative;overflow:hidden;isolation:isolate;height:var(--h-control);padding:0 14px;border-radius:var(--radius);
+  font-size:var(--fs-sm);font-weight:650;gap:6px;color:#fff;border:1px solid transparent;
+  background:var(--grad-primary);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),0 1px 2px rgba(20,40,120,0.25),0 6px 16px -8px rgba(36,86,230,0.7);
+  transition:transform var(--dur-fast) var(--ease-out),box-shadow var(--dur) var(--ease-out),filter var(--dur-fast)}
+.btn::before,.btn-primary::before{content:"" !important;display:block !important;position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(105deg,transparent 35%,rgba(255,255,255,0.35) 50%,transparent 65%);transform:translateX(-120%);transition:none}
+.btn:not(.btn--ghost):hover::before,.btn-primary:hover::before{transform:translateX(120%);transition:transform 650ms var(--ease-out)}
+.btn:hover,.btn-primary:hover{transform:translateY(-1px);filter:saturate(1.1);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.25),0 2px 4px rgba(20,40,120,0.2),0 12px 24px -10px rgba(36,86,230,0.75)}
+.btn:active,.btn-primary:active{transform:scale(0.97);transition-duration:60ms}
+.btn--sm,.btn--ghost.btn--sm,.btn-outline.btn--sm{height:var(--h-control-sm);padding:0 10px;font-size:var(--fs-xs);border-radius:var(--radius-sm)}
+.btn svg,.btn-primary svg,.btn-outline svg{transition:transform var(--dur) var(--ease-out)}
+
+/* ---- Secondaire ---- */
+.btn--ghost,.btn-outline{height:var(--h-control);padding:0 12px;background:var(--panel);color:var(--text);border:1px solid var(--border-strong);
+  box-shadow:var(--shadow-xs);font-weight:600;filter:none}
+.btn--ghost::before{display:none !important}
+.btn--ghost:hover,.btn-outline:hover{background:var(--panel);color:var(--primary);border-color:var(--primary-border);
+  box-shadow:0 6px 14px -10px rgba(36,86,230,0.6);transform:translateY(-1px)}
+.btn--ghost:hover svg,.btn-outline:hover svg{transform:translateY(-1px)}
+
+/* ---- Danger ---- */
+.btn--danger{background:linear-gradient(135deg,#f04438,#d92d20)}
+.btn-danger{height:var(--h-control);padding:0 12px;border-radius:var(--radius);font-size:var(--fs-sm);font-weight:600;
+  background:var(--danger-bg);color:var(--danger);border:1px solid color-mix(in srgb,var(--danger) 28%,transparent)}
+.btn-danger:hover{background:var(--danger);color:#fff;border-color:var(--danger)}
+.btn-danger.btn--sm{height:var(--h-control-sm);padding:0 10px;font-size:var(--fs-xs);border-radius:var(--radius-sm)}
+
+.btn:disabled,.btn-primary:disabled,.btn--ghost:disabled,.btn-outline:disabled{opacity:0.5;transform:none;box-shadow:none;filter:grayscale(0.3)}
+.btn:focus-visible,.btn--ghost:focus-visible,.iconbtn:focus-visible{outline:none;box-shadow:var(--ring)}
+.ripple{display:none !important}
+
+/* ---- Bouton icône ---- */
+.iconbtn{width:32px;height:32px;border-radius:var(--radius);background:transparent;border:1px solid transparent;box-shadow:none;color:var(--text-secondary);
+  transition:background-color var(--dur-fast),color var(--dur-fast),transform var(--dur-fast) var(--ease-out)}
+.iconbtn:hover{background:var(--primary-bg);border-color:transparent;color:var(--primary);transform:none;box-shadow:none}
+.iconbtn:hover svg{transform:rotate(-8deg) scale(1.06)}
+.iconbtn:active{transform:scale(0.92)}
+
+/* ---- Badges : teintes douces + liseré ---- */
+.badge{padding:2px 8px;border-radius:999px;font-size:11px;font-weight:650;letter-spacing:0;line-height:1.45;border:1px solid transparent;
+  transition:transform var(--dur-fast) var(--ease-out)}
+.badge--success{color:var(--success);background:var(--success-bg);border-color:color-mix(in srgb,var(--success) 22%,transparent)}
+.badge--warning{color:var(--warning);background:var(--warning-bg);border-color:color-mix(in srgb,var(--warning) 22%,transparent)}
+.badge--danger{color:var(--danger);background:var(--danger-bg);border-color:color-mix(in srgb,var(--danger) 22%,transparent)}
+.badge--primary{color:var(--primary);background:var(--primary-bg);border-color:var(--primary-border)}
+.badge--info{color:var(--info);background:var(--info-bg);border-color:color-mix(in srgb,var(--info) 22%,transparent)}
+.badge--muted{color:var(--text-secondary);background:var(--chip);border-color:var(--border)}
+tr:hover .badge{transform:translateY(-1px)}

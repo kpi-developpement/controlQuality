@@ -1,0 +1,145 @@
+/* =====================================================================
+   design/tokens.css — TOUTES les valeurs du design (couleurs, ombres,
+   rayons, densité, mouvement). Pour changer le look de l'application,
+   on commence ici : les autres fichiers ne font que consommer ces variables.
+   ===================================================================== */
+:root{
+  /* ---- Palette de marque ---- */
+  --c-blue:#2456e6;
+  --c-indigo:#5b4cf0;
+  --c-violet:#8b5cf6;
+  --c-cyan:#06b6d4;
+  --c-teal:#14b8a6;
+  --c-pink:#ec4899;
+  --c-amber:#f59e0b;
+
+  /* ---- Toile & surfaces (blanc teinté bleu, plus de blanc « plat ») ---- */
+  --bg:#eef2fb;
+  --bg-mesh-1:rgba(36,86,230,0.13);
+  --bg-mesh-2:rgba(6,182,212,0.10);
+  --bg-mesh-3:rgba(139,92,246,0.10);
+  --panel:#ffffff;
+  --panel-2:#f6f8fe;
+  --panel-3:#edf1fb;
+  --panel-tint:linear-gradient(180deg,#ffffff 0%,#fbfcff 100%);
+  --overlay:rgba(12,20,48,0.45);
+
+  /* ---- Texte ---- */
+  --text:#101a33;
+  --text-secondary:#46536f;
+  --muted:#6b7895;
+  --heading:#0b1530;
+
+  /* ---- Filets (teintés) ---- */
+  --border:#e3e8f4;
+  --border-strong:#cfd7ea;
+
+  /* ---- Accent ---- */
+  --primary:#2456e6;
+  --primary-light:#3b6ff5;
+  --primary-strong:#1a43c4;
+  --primary-bg:rgba(36,86,230,0.08);
+  --primary-border:rgba(36,86,230,0.30);
+  --grad-primary:linear-gradient(135deg,#3b6ff5 0%,#2456e6 45%,#5b4cf0 100%);
+  --grad-accent:linear-gradient(90deg,#2456e6 0%,#06b6d4 50%,#8b5cf6 100%);
+  --grad-soft:linear-gradient(135deg,rgba(36,86,230,0.10),rgba(6,182,212,0.08) 50%,rgba(139,92,246,0.10));
+  --ring:0 0 0 3px rgba(36,86,230,0.18);
+
+  /* ---- États ---- */
+  --success:#079455;--success-bg:#e8faf1;
+  --warning:#c4560a;--warning-bg:#fff6e6;
+  --danger:#e0352b;--danger-bg:#fff0ef;
+  --info:#0a7cc2;--info-bg:#eaf6fd;
+  --chip:#edf1fb;
+
+  /* ---- Ombres teintées bleu ---- */
+  --shadow-xs:0 1px 2px rgba(20,40,100,0.06);
+  --shadow:0 1px 2px rgba(20,40,100,0.05),0 4px 14px -6px rgba(20,40,100,0.12);
+  --shadow-md:0 2px 4px rgba(20,40,100,0.05),0 12px 28px -10px rgba(20,40,100,0.20);
+  --shadow-lg:0 4px 8px rgba(20,40,100,0.06),0 28px 60px -18px rgba(20,40,100,0.32);
+  --shadow-glow:0 10px 30px -12px rgba(36,86,230,0.45);
+
+  /* ---- Rayons ---- */
+  --radius-sm:7px;--radius:9px;--radius-lg:14px;--radius-xl:18px;
+
+  /* ---- Mouvement ---- */
+  --ease-out:cubic-bezier(0.16,1,0.3,1);
+  --ease-std:cubic-bezier(0.2,0,0,1);
+  --ease-spring:cubic-bezier(0.34,1.4,0.64,1);
+  --dur-fast:150ms;--dur:220ms;--dur-slow:320ms;
+  --transition:var(--dur) var(--ease-out);
+
+  /* ---- Densité (≈ zoom 90 %) ---- */
+  --fs-base:13.5px;--fs-sm:13px;--fs-xs:12px;
+  --h-control:34px;--h-control-sm:28px;
+  --cell-y:9px;--cell-x:12px;
+
+  /* ---- Shell ---- */
+  --sb-w:224px;--sb-wc:60px;--sb-gap:0px;
+  --topbar-h:52px;
+  --side-bg:#0b1226;
+  --side-line:rgba(255,255,255,0.07);
+  --side-text:#9aa6c2;
+
+  /* ---- Champs ---- */
+  --field-bg:#f7f9ff;
+  --field-bg-hover:#ffffff;
+  --field-border:#d6deef;
+
+  /* ---- Tableaux ---- */
+  --th-bg:linear-gradient(180deg,#f3f6ff 0%,#ecf1fd 100%);
+  --th-text:#41507a;
+  --row-alt:#fafbff;
+  --row-hover:#f0f5ff;
+
+  /* ---- Couches historiques (luxe / polish / v9) ramenées sur ces valeurs ---- */
+  --v9-field:var(--field-bg);--v9-field-hover:var(--field-bg-hover);
+  --v9-line:var(--border);--v9-head:var(--panel-2);--v9-row-hover:var(--row-hover);
+  --v9-shadow:var(--shadow);--v9-shadow-hover:var(--shadow-md);
+  --v9-grad:var(--grad-primary);
+  --v9-r-sm:7px;--v9-r:9px;--v9-r-lg:14px;
+  --font-display:var(--font);
+}
+
+html.dark{
+  --bg:#080c18;
+  --bg-mesh-1:rgba(59,111,245,0.16);
+  --bg-mesh-2:rgba(6,182,212,0.08);
+  --bg-mesh-3:rgba(139,92,246,0.12);
+  --panel:#0f1527;
+  --panel-2:#131a2f;
+  --panel-3:#18213a;
+  --panel-tint:linear-gradient(180deg,#111830 0%,#0f1527 100%);
+  --overlay:rgba(0,0,0,0.6);
+  --text:#e7ecf7;
+  --text-secondary:#b1bcd4;
+  --muted:#8590ab;
+  --heading:#f3f6fd;
+  --border:#1f2a45;
+  --border-strong:#2c3a5c;
+  --primary:#6b95ff;
+  --primary-light:#8aacff;
+  --primary-strong:#4f7cf7;
+  --primary-bg:rgba(107,149,255,0.13);
+  --primary-border:rgba(107,149,255,0.38);
+  --grad-primary:linear-gradient(135deg,#5b8cff 0%,#3b6ff5 45%,#6d5ef5 100%);
+  --ring:0 0 0 3px rgba(107,149,255,0.28);
+  --success:#47cd89;--success-bg:rgba(71,205,137,0.12);
+  --warning:#fdb022;--warning-bg:rgba(253,176,34,0.12);
+  --danger:#f97066;--danger-bg:rgba(249,112,102,0.12);
+  --info:#36bffa;--info-bg:rgba(54,191,250,0.12);
+  --chip:#18213a;
+  --shadow-xs:0 1px 2px rgba(0,0,0,0.4);
+  --shadow:0 1px 2px rgba(0,0,0,0.35),0 6px 18px -8px rgba(0,0,0,0.5);
+  --shadow-md:0 2px 4px rgba(0,0,0,0.35),0 14px 32px -12px rgba(0,0,0,0.6);
+  --shadow-lg:0 4px 8px rgba(0,0,0,0.4),0 30px 70px -20px rgba(0,0,0,0.75);
+  --shadow-glow:0 10px 30px -12px rgba(91,140,255,0.5);
+  --side-bg:#060a17;
+  --field-bg:#121a30;
+  --field-bg-hover:#16203a;
+  --field-border:#26324f;
+  --th-bg:linear-gradient(180deg,#151e37 0%,#121a31 100%);
+  --th-text:#a9b6d6;
+  --row-alt:#111930;
+  --row-hover:#17213d;
+}

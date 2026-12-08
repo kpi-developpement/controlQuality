@@ -1,0 +1,22 @@
+/* =====================================================================
+   design/modals.css — fenêtres modales, voile, panneau latéral.
+   ===================================================================== */
+
+.modal-overlay{background:var(--overlay);backdrop-filter:blur(3px) saturate(120%);-webkit-backdrop-filter:blur(3px) saturate(120%);animation:dFade var(--dur) var(--ease-out)}
+html.perf-lite .modal-overlay{backdrop-filter:none;-webkit-backdrop-filter:none}
+.modal,.scorem{border-radius:var(--radius-xl);border:1px solid var(--border);background:var(--panel);box-shadow:var(--shadow-lg);
+  animation:dModalIn 280ms var(--ease-out) both}
+/* Liseré dégradé en tête de modale */
+.modal::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;border-radius:var(--radius-xl) var(--radius-xl) 0 0;background:var(--grad-accent);pointer-events:none}
+
+/* Panneau latéral (détail d'une ligne) */
+.modal-overlay--drawer{justify-content:flex-end !important;align-items:stretch !important;padding:0 !important;
+  background:rgba(12,20,48,0.20) !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+.scorem--drawer{width:min(560px,100vw) !important;max-width:none !important;height:100vh !important;max-height:none !important;border-radius:0 !important;
+  border:none !important;border-left:1px solid var(--border) !important;animation:dDrawer 320ms var(--ease-out) both !important;display:flex;flex-direction:column}
+.scorem--drawer::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--grad-accent)}
+.scorem--drawer .scorem__items{flex:1;overflow:auto}
+.scorem--drawer .scorem__head{gap:10px}
+.scorem__keys{font-size:11px;color:var(--muted);display:inline-flex;align-items:center;gap:3px;margin-right:4px;white-space:nowrap}
+.scorem__keys kbd{font-size:10px}
+@media (max-width:1400px){.scorem__keys{display:none}}
