@@ -1,0 +1,59 @@
+/* =====================================================================
+   design/table-surface.css — FOND DES TABLEAUX (type 2)
+   Chaque conteneur de tableau (.g-table, carte contenant un tableau) a sa
+   propre surface : halos colorés, quadrillage fin, bordure dégradée,
+   liseré lumineux animé en tête. Les lignes sont légèrement translucides
+   pour laisser voir la surface.
+   ===================================================================== */
+
+:root{
+  --tbl-surface:var(--panel);
+  --tbl-glow-1:color-mix(in srgb,var(--primary) 9%,transparent);
+  --tbl-glow-2:color-mix(in srgb,var(--c-violet) 7%,transparent);
+  --tbl-grid:color-mix(in srgb,var(--primary) 4%,transparent);
+  --tbl-border:linear-gradient(135deg,color-mix(in srgb,var(--primary) 45%,var(--border)) 0%,var(--border) 35%,var(--border) 65%,color-mix(in srgb,var(--c-violet) 40%,var(--border)) 100%);
+  --row-alt:color-mix(in srgb,var(--primary) 3%,transparent);
+  --row-hover:color-mix(in srgb,var(--primary) 8%,transparent);
+}
+html.dark{
+  --tbl-glow-1:rgba(59,111,245,0.12);
+  --tbl-glow-2:rgba(139,92,246,0.10);
+  --tbl-grid:rgba(120,150,255,0.035);
+  --row-alt:rgba(120,150,255,0.035);
+  --row-hover:rgba(90,130,255,0.10);
+}
+
+/* ---- Surface ---- */
+.g-table,
+.card:has(> table),.card:has(.data-table),.card:has(.table-wrap table){
+  border:1px solid transparent !important;
+  background:
+    radial-gradient(520px 200px at 100% 0%,var(--tbl-glow-1),transparent 70%) padding-box,
+    radial-gradient(460px 220px at 0% 100%,var(--tbl-glow-2),transparent 70%) padding-box,
+    linear-gradient(to right,var(--tbl-grid) 1px,transparent 1px) 0 0/22px 22px padding-box,
+    linear-gradient(to bottom,var(--tbl-grid) 1px,transparent 1px) 0 0/22px 22px padding-box,
+    linear-gradient(var(--tbl-surface),var(--tbl-surface)) padding-box,
+    var(--tbl-border) border-box !important;
+  box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,0.6)}
+html.dark .g-table,html.dark .card:has(> table),html.dark .card:has(.data-table){box-shadow:var(--shadow),inset 0 1px 0 rgba(255,255,255,0.04)}
+
+/* Liseré lumineux en tête (balayage permanent, voir animations.css) */
+.g-table::before,
+.card:has(> table)::before,.card:has(.data-table)::before{
+  opacity:1 !important;transform:none !important;height:2px !important;
+  background:linear-gradient(90deg,transparent 0%,var(--c-cyan) 20%,var(--primary) 45%,var(--c-violet) 70%,transparent 100%) !important;
+  background-size:200% 100% !important}
+
+/* Lignes : odd transparentes, even teintées translucides (la surface transparaît) */
+.g-grid tbody td{background:transparent}
+.g-grid tbody tr:nth-child(even) td{background:var(--row-alt)}
+.g-grid tbody tr:hover td{background:var(--row-hover)}
+/* La colonne d'actions collée reste opaque */
+.g-grid tbody tr:nth-child(even) .g-actions{background:color-mix(in srgb,var(--primary) 3%,var(--panel)) !important}
+.g-row:hover .g-actions{background:color-mix(in srgb,var(--primary) 8%,var(--panel)) !important}
+
+/* En-tête de la grille : verre teinté */
+.g-table__head{background:
+  linear-gradient(90deg,color-mix(in srgb,var(--primary) 7%,transparent),transparent 60%) !important;
+  border-bottom:1px solid color-mix(in srgb,var(--primary) 14%,var(--border))}
+.g-table__title svg,.g-table__title .ico{color:var(--primary)}

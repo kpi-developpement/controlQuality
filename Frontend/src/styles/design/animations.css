@@ -1,0 +1,95 @@
+/* =====================================================================
+   design/animations.css — LES 3 TYPES D'ANIMATION
+   1. ENTRÉE  : quand l'élément apparaît (cascade, glissement, pop).
+   2. SURVOL  : quand la souris passe dessus (élévation, halo, rail).
+   3. REPOS   : ambiance lente quand on ne touche à rien (balayage,
+                respiration, flottement).
+   Uniquement transform / opacity (+ petites zones en background-position).
+   Pause si onglet caché (html.kcq-paused) ; coupé en mode léger et si
+   « réduire les animations ».
+   ===================================================================== */
+
+/* =============== 1. ENTRÉE =============== */
+/* Sidebar : les liens arrivent en cascade */
+.nav__item{animation:aEnterLeft 420ms var(--ease-out) backwards}
+.nav__section:nth-of-type(1) .nav__item{animation-delay:40ms}
+.nav__section:nth-of-type(2) .nav__item{animation-delay:90ms}
+.nav__section:nth-of-type(3) .nav__item{animation-delay:140ms}
+.nav__section:nth-of-type(n+4) .nav__item{animation-delay:190ms}
+/* Barre du haut */
+.topbar{animation:aEnterDown 380ms var(--ease-out) backwards}
+/* Tableaux : la surface monte, puis les lignes */
+.g-table,.card:has(.data-table){animation:aEnterUp 520ms var(--ease-out) backwards}
+.g-grid tbody tr{animation:aRow 360ms var(--ease-out) backwards}
+.g-grid tbody tr:nth-child(1){animation-delay:60ms}
+.g-grid tbody tr:nth-child(2){animation-delay:90ms}
+.g-grid tbody tr:nth-child(3){animation-delay:120ms}
+.g-grid tbody tr:nth-child(4){animation-delay:150ms}
+.g-grid tbody tr:nth-child(5){animation-delay:180ms}
+.g-grid tbody tr:nth-child(6){animation-delay:210ms}
+.g-grid tbody tr:nth-child(n+7){animation-delay:240ms}
+/* Cartes KPI : petit pop */
+.g-stat,.stat-card{animation:aPop 480ms var(--ease-spring,cubic-bezier(.34,1.56,.64,1)) backwards}
+.g-stat:nth-child(2),.stat-card:nth-child(2){animation-delay:60ms}
+.g-stat:nth-child(3),.stat-card:nth-child(3){animation-delay:120ms}
+.g-stat:nth-child(4),.stat-card:nth-child(4){animation-delay:180ms}
+
+/* =============== 2. SURVOL =============== */
+/* Tableau : halo coloré autour de la surface */
+.g-table,.card:has(.data-table){transition:box-shadow var(--dur-slow) var(--ease-out)}
+.g-table:hover,.card:has(.data-table):hover{
+  box-shadow:var(--shadow-md),0 0 0 3px color-mix(in srgb,var(--primary) 7%,transparent),0 18px 40px -24px color-mix(in srgb,var(--primary) 55%,transparent) !important}
+/* Ligne : rail lumineux + avatar qui se soulève */
+.g-grid tbody tr td:first-child{position:relative}
+.g-grid tbody tr td:first-child::after{content:"";position:absolute;left:0;top:15%;bottom:15%;width:3px;border-radius:0 3px 3px 0;pointer-events:none;
+  background:var(--grad-accent);transform:scaleY(0);transition:transform var(--dur) var(--ease-out);box-shadow:0 0 10px color-mix(in srgb,var(--primary) 60%,transparent)}
+.g-grid tbody tr:hover td:first-child::after{transform:scaleY(1)}
+.g-grid tbody tr:hover .g-avatar,.g-grid tbody tr:hover .avatar{transform:translateY(-1px) scale(1.06)}
+.g-avatar,.avatar{transition:transform var(--dur) var(--ease-spring,ease-out)}
+/* Lien de la sidebar : l'icône glisse + petit reflet */
+.nav__item{position:relative;overflow:hidden}
+.nav__item > *{position:relative;z-index:1}
+.nav__item::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,0.10) 50%,transparent 70%);transform:translateX(-110%)}
+.nav__item:hover::before{transform:translateX(110%);transition:transform 700ms var(--ease-out)}
+/* Cartes KPI : élévation */
+.g-stat{transition:transform var(--dur) var(--ease-out),box-shadow var(--dur) var(--ease-out)}
+.g-stat:hover{transform:translateY(-3px);box-shadow:var(--shadow-md),0 14px 30px -18px color-mix(in srgb,var(--tone) 70%,transparent)}
+
+/* =============== 3. REPOS (ambiance) =============== */
+/* Liseré en tête des tableaux : balayage lent */
+.g-table::before,.card:has(> table)::before,.card:has(.data-table)::before{animation:aSweep 7s linear infinite}
+/* Arête de la sidebar en verre : respire */
+.sidebar::after{animation:aBreath 5.5s ease-in-out infinite}
+/* Pilule active : halo qui pulse doucement */
+.nav__glider::after{animation:aGlow 3.2s ease-in-out infinite}
+/* Logo et icône de titre : flottement */
+.brand__mark{animation:aFloat 6s ease-in-out infinite}
+.page-title .ico,.page-title > svg{animation:aFloat 7s ease-in-out infinite}
+/* Icône des cartes KPI : flottement décalé */
+.g-stat__icon{animation:aFloat 6.5s ease-in-out infinite}
+.g-stat:nth-child(2) .g-stat__icon{animation-delay:-1.6s}
+.g-stat:nth-child(3) .g-stat__icon{animation-delay:-3.2s}
+.g-stat:nth-child(4) .g-stat__icon{animation-delay:-4.8s}
+
+/* =============== Keyframes =============== */
+@keyframes aEnterLeft{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
+@keyframes aEnterDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+@keyframes aEnterUp{from{opacity:0;transform:translateY(14px) scale(0.99)}to{opacity:1;transform:none}}
+@keyframes aRow{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
+@keyframes aPop{from{opacity:0;transform:translateY(8px) scale(0.96)}to{opacity:1;transform:none}}
+@keyframes aSweep{from{background-position:200% 0}to{background-position:0% 0}}
+@keyframes aBreath{0%,100%{opacity:0.35}50%{opacity:0.9}}
+@keyframes aGlow{0%,100%{opacity:0.75}50%{opacity:1;filter:drop-shadow(0 0 6px rgba(6,182,212,0.9))}}
+@keyframes aFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+
+/* =============== Pause / mode léger =============== */
+html.kcq-paused .g-table::before,html.kcq-paused .card::before,html.kcq-paused .sidebar::after,
+html.kcq-paused .nav__glider::after,html.kcq-paused .brand__mark,html.kcq-paused .page-title .ico,
+html.kcq-paused .page-title > svg,html.kcq-paused .g-stat__icon{animation-play-state:paused}
+html.perf-lite .nav__item,html.perf-lite .topbar,html.perf-lite .g-table,html.perf-lite .card,
+html.perf-lite .g-grid tbody tr,html.perf-lite .g-stat,html.perf-lite .stat-card,
+html.perf-lite .g-table::before,html.perf-lite .card::before,html.perf-lite .sidebar::after,
+html.perf-lite .nav__glider::after,html.perf-lite .brand__mark,html.perf-lite .page-title .ico,
+html.perf-lite .page-title > svg,html.perf-lite .g-stat__icon{animation:none}
+html.perf-lite .nav__item::before{display:none}

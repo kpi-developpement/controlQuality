@@ -1,0 +1,70 @@
+/* =====================================================================
+   design/background.css — FOND DE L'APPLICATION (type 1 : grille)
+   - body::before : grille lumineuse (lignes fines + lignes fortes + nœuds
+     brillants) qui glisse lentement vers la droite.
+   - body::after  : aurores colorées qui dérivent (donnent de la couleur
+     à la sidebar en verre).
+   Animations sur transform uniquement (GPU) ; en pause si l'onglet est
+   caché (html.kcq-paused) ; statique en mode léger / réduire les animations.
+   Le fond des tableaux (type 2) est dans design/table-surface.css.
+   ===================================================================== */
+
+:root{
+  --grid-minor:color-mix(in srgb,var(--primary) 7%,transparent);
+  --grid-major:color-mix(in srgb,var(--primary) 15%,transparent);
+  --grid-node:color-mix(in srgb,var(--c-cyan) 55%,var(--primary));
+  --grid-step:24px;
+  --grid-major-step:120px;
+  --aurora-1:rgba(36,86,230,0.20);
+  --aurora-2:rgba(6,182,212,0.16);
+  --aurora-3:rgba(139,92,246,0.16);
+}
+html.dark{
+  --grid-minor:rgba(120,150,255,0.085);
+  --grid-major:rgba(120,150,255,0.18);
+  --grid-node:#5fd4f0;
+  --aurora-1:rgba(59,111,245,0.26);
+  --aurora-2:rgba(6,182,212,0.14);
+  --aurora-3:rgba(139,92,246,0.22);
+}
+
+/* ---- Grille (remplace la trame de points) ---- */
+body::before{content:"";position:fixed;z-index:-1;pointer-events:none;
+  top:0;bottom:0;left:calc(var(--grid-major-step) * -1);right:0;opacity:1;
+  background-image:
+    radial-gradient(circle,var(--grid-node) 1.3px,transparent 2.2px),
+    linear-gradient(to right,var(--grid-major) 1px,transparent 1px),
+    linear-gradient(to bottom,var(--grid-major) 1px,transparent 1px),
+    linear-gradient(to right,var(--grid-minor) 1px,transparent 1px),
+    linear-gradient(to bottom,var(--grid-minor) 1px,transparent 1px);
+  background-size:
+    var(--grid-major-step) var(--grid-major-step),
+    var(--grid-major-step) var(--grid-major-step),
+    var(--grid-major-step) var(--grid-major-step),
+    var(--grid-step) var(--grid-step),
+    var(--grid-step) var(--grid-step);
+  background-position:calc(var(--grid-major-step) / -2) calc(var(--grid-major-step) / -2),0 0,0 0,0 0,0 0;
+  /* Fondu vertical uniquement : le glissement horizontal ne fait pas « sauter » le masque */
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,0.7) 45%,rgba(0,0,0,0.35) 100%);
+  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,0.7) 45%,rgba(0,0,0,0.35) 100%);
+  animation:bgGridPan 48s linear infinite;will-change:transform}
+
+/* ---- Aurores ---- */
+body::after{content:"";position:fixed;z-index:-1;pointer-events:none;inset:-20vh -20vw;
+  background:
+    radial-gradient(32vw 28vw at 18% 22%,var(--aurora-1),transparent 70%),
+    radial-gradient(28vw 24vw at 82% 18%,var(--aurora-2),transparent 70%),
+    radial-gradient(34vw 26vw at 62% 88%,var(--aurora-3),transparent 70%);
+  animation:bgAurora 34s ease-in-out infinite alternate;will-change:transform}
+
+@keyframes bgGridPan{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--grid-major-step),0,0)}}
+@keyframes bgAurora{
+  0%{transform:translate3d(0,0,0) rotate(0deg)}
+  50%{transform:translate3d(4vw,-3vh,0) rotate(4deg)}
+  100%{transform:translate3d(-3vw,2vh,0) rotate(-3deg)}}
+
+/* ---- Pause / mode léger ---- */
+html.kcq-paused body::before,html.kcq-paused body::after{animation-play-state:paused}
+html.perf-lite body::before{display:block;animation:none;will-change:auto;opacity:0.7}
+html.perf-lite body::after{animation:none;will-change:auto}
+@media (prefers-reduced-motion: reduce){body::before,body::after{animation:none !important}}
