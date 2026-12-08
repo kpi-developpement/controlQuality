@@ -122,3 +122,6 @@ button[title="Assistant IA"] svg{width:18px;height:18px}
 .usercard__avatar{background:var(--grad-primary) !important;color:#fff}
 .topbar.is-scrolled{background:color-mix(in srgb,var(--panel) 80%,transparent) !important}
 button[title="Assistant IA"]{background:var(--grad-primary) !important;box-shadow:var(--shadow-glow) !important}
+
+/* Bas de page dégagé : le bouton flottant « Assistant IA » ne masque jamais la dernière ligne */
+.content{padding-bottom:calc(2.75rem + 64px) !important}

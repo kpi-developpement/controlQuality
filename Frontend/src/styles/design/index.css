@@ -13,6 +13,19 @@
      modals.css    modales et panneau latéral
      datagrid.css  composants de la grille (cartes KPI, barre d'outils, sélection…)
      motion.css    animations et keyframes partagées
+     background.css      fond en grille animée + aurore
+     glass-sidebar.css   sidebar en verre 3D
+     table-surface.css   fonds des tableaux, largeurs adaptatives
+     animations.css      apparition / survol / repos
+     interactive.css     effets liés au pointeur (inclinaison, aimant, halo)
+     text.css            titres en dégradé, valeurs KPI
+     transitions.css     changement de page, focus, appui
+     overlays.css        voile des modales, menus en verre, toasts
+     progress.css        barre réseau, squelettes
+     scrollbars.css      barres de défilement fines
+     topbar.css          barre du haut (fil néon, recherche)
+     assistant.css       bouton + fenêtre de l'assistant IA
+     login.css           page de connexion
    ===================================================================== */
 @import "./tokens.css";
 @import "./base.css";
@@ -31,3 +44,9 @@
 @import "./interactive.css";
 @import "./text.css";
 @import "./transitions.css";
+@import "./overlays.css";
+@import "./progress.css";
+@import "./scrollbars.css";
+@import "./topbar.css";
+@import "./assistant.css";
+@import "./login.css";

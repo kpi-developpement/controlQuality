@@ -94,19 +94,26 @@ export function watchText(root) {
     vals.forEach((v) => countUp(v));
   };
   const mo = new MutationObserver((records) => {
-    const vals = new Set();
+    const vals = new Set(), titles = new Set();
+    // Texte modifié à l'intérieur d'un titre / d'une valeur (composant réutilisé, données rechargées)
+    const route = (node) => {
+      const host = node?.nodeType === 1 ? node : node?.parentElement;
+      if (!host) return;
+      const t = host.closest(TITLE_SEL); if (t) titles.add(t);
+      const v = host.closest(VALUE_SEL); if (v) vals.add(v);
+    };
     for (const r of records) {
-      if (r.type === "childList") r.addedNodes.forEach((n) => {
-        if (n.nodeType === 1) handleEl(n);
-        else if (n.nodeType === 3 && n.parentElement?.closest(VALUE_SEL)) vals.add(n.parentElement.closest(VALUE_SEL));
-      });
-      else if (r.type === "characterData") {
-        const n = r.target;
-        if (n.nodeValue === written.get(n)) continue; // notre propre écriture
-        const v = n.parentElement?.closest(VALUE_SEL);
-        if (v) vals.add(v);
+      if (r.type === "childList") {
+        r.addedNodes.forEach((n) => {
+          if (n.nodeType === 1) { handleEl(n); route(n.parentElement); }
+          else if (n.nodeType === 3) route(n);
+        });
+      } else if (r.type === "characterData") {
+        if (r.target.nodeValue === written.get(r.target)) continue; // notre propre écriture
+        route(r.target);
       }
     }
+    titles.forEach((t) => scramble(t));
     vals.forEach((v) => countUp(v));
   });
   mo.observe(root, { childList: true, subtree: true, characterData: true });

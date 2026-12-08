@@ -3,7 +3,6 @@ import { FiMenu, FiSearch, FiLogOut, FiSettings, FiX, FiSend, FiMessageCircle } 
 import ThemeToggle from "./ThemeToggle.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
 import ProfileModal from "./ProfileModal.jsx";
-import LuxeBackground from "./LuxeBackground.jsx";
 import InteractiveFX from "./fx/InteractiveFX.jsx";
 import { isLite, setPerfPref, onPerfChange } from "../ui/perf.js";
 import { FiZap } from "react-icons/fi";
@@ -27,11 +26,11 @@ function md(text) {
     // Inline code
     .replace(/`(.+?)`/g, '<code style="background:rgba(0,0,0,0.06);padding:1px 4px;border-radius:4px;font-size:0.82em">$1</code>')
     // Bullet lists
-    .replace(/^[\-\*] (.+)$/gm, '<div style="padding-left:12px;margin:2px 0">• $1</div>')
+    .replace(/^[-*] (.+)$/gm, '<div style="padding-left:12px;margin:2px 0">• $1</div>')
     // Numbered lists
-    .replace(/^\d+\. (.+)$/gm, (match, p1, offset, str) => `<div style="padding-left:12px;margin:2px 0">${match.split('.')[0]}. ${p1}</div>`)
+    .replace(/^\d+\. (.+)$/gm, (match, p1) => `<div style="padding-left:12px;margin:2px 0">${match.split('.')[0]}. ${p1}</div>`)
     // Remove markdown table separators (|---|---|)
-    .replace(/^\|[\s\-\|]+\|$/gm, '')
+    .replace(/^\|[\s|-]+\|$/gm, '')
     // Simple table rows: | a | b | c |
     .replace(/^\|(.+)\|$/gm, (match, inner) => {
       const cells = inner.split('|').map(c => c.trim()).filter(Boolean);
@@ -111,6 +110,7 @@ function AIChatWidget() {
     <>
       {/* Floating button */}
       <button
+        className="ai-fab"
         onClick={() => setOpen((v) => !v)}
         title="Assistant IA"
         style={{
@@ -133,7 +133,7 @@ function AIChatWidget() {
 
       {/* Chat window */}
       {open && (
-        <div style={{
+        <div className="ai-chat" style={{
           position: "fixed", bottom: 88, right: 24, zIndex: 250,
           width: 380, maxWidth: "calc(100vw - 48px)", height: 480, maxHeight: "calc(100vh - 120px)",
           background: "var(--panel)", border: "1px solid var(--border-strong)",
@@ -306,14 +306,35 @@ export default function AppShell({ user, onLogout, navSections, children }) {
   }, [activeEntry?.key, collapsed, navSections]);
   const activeKey = activeEntry?.key || "";
 
-  // Rejoue l'animation d'entrée à chaque changement de page, sans démonter la page
-  useEffect(() => {
+  // Entrée de page : UNE seule animation, jouée en JS (Web Animations API) à chaque changement
+  // de page, même quand le composant de page est réutilisé. Aucune classe CSS ne pilote
+  // l'opacité des blocs : rien ne peut « redémarrer » quand une classe change (cause de
+  // l'ancien clignotement à ~0,9 s). useLayoutEffect : appliquée avant l'affichage.
+  const enterAnimsRef = useRef([]);
+  useLayoutEffect(() => {
     const el = contentRef.current;
     if (!el) return undefined;
-    el.classList.remove("is-entering");
-    void el.offsetWidth; // force reflow pour relancer l'animation
-    el.classList.add("is-entering");
     window.scrollTo({ top: 0, behavior: "auto" });
+    enterAnimsRef.current.forEach((a) => a.cancel());
+    enterAnimsRef.current = [];
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const liteMode = document.documentElement.classList.contains("perf-lite");
+    if (!reduce && typeof el.animate === "function") {
+      let blocks = Array.from(el.querySelectorAll(":scope > .page > *, :scope > * > .page > *"));
+      if (!blocks.length) blocks = Array.from(el.children);
+      blocks.slice(0, 12).forEach((b, i) => {
+        enterAnimsRef.current.push(b.animate(
+          liteMode
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : [{ opacity: 0, transform: "translate3d(0,14px,0) scale(0.985)" }, { opacity: 1, transform: "none" }],
+          { duration: liteMode ? 160 : 480, delay: liteMode ? 0 : Math.min(i, 6) * 45, easing: "cubic-bezier(0.22,1,0.36,1)", fill: "backwards" }
+        ));
+      });
+    }
+    // Faisceau de balayage (pseudo-élément décoratif) : n'affecte pas l'opacité des blocs
+    el.classList.remove("is-entering");
+    void el.offsetWidth;
+    el.classList.add("is-entering");
     const t = setTimeout(() => el.classList.remove("is-entering"), 900);
     return () => clearTimeout(t);
   }, [activeKey]);
@@ -386,7 +407,6 @@ export default function AppShell({ user, onLogout, navSections, children }) {
 
   return (
     <div className={collapsed ? "shell shell--collapsed" : "shell"}>
-      <LuxeBackground key={lite ? "bg-lite" : "bg-full"} />
       <InteractiveFX enabled={!lite} />
       <aside className="sidebar">
         <div className="sidebar__top">

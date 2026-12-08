@@ -10,8 +10,9 @@ import './styles/sidebar.css';
 import './styles/v9.css';
 import './styles/design/index.css';
 import api from './api.js';
-import { initRipple, attachNetworkProgress, initCardGlow } from './ui/motion.js';
+import { attachNetworkProgress } from './ui/motion.js';
 import { initPerf } from './ui/perf.js';
+import { initOverlayEscape } from './ui/escape.js';
 
 // Applique le thème mémorisé avant le premier rendu (évite le flash clair → sombre)
 try {
@@ -20,8 +21,8 @@ try {
 } catch { /* ignore */ }
 
 initPerf();
-initRipple();
-initCardGlow();
+initOverlayEscape();
+// (ripple et halo de carte retirés : remplacés par components/fx/InteractiveFX.jsx)
 attachNetworkProgress(api);
 
 ReactDOM.createRoot(document.getElementById('root')).render(

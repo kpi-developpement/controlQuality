@@ -14,6 +14,9 @@ import { watchText } from "./textFx.js";
  */
 const TILT_SEL = ".g-stat,.stat-card,.dash-card,.mini-stat,.card";
 const TILT_MAX_W = 420, TILT_MAX_H = 240; // seules les petites cartes s'inclinent
+// Jamais d'inclinaison sur une carte qui contient des champs, menus ou tableaux :
+// la transformation créerait un contexte d'empilement (menus coupés / décalés).
+const NO_TILT_SEL = "input,select,textarea,table,.kselect,.mselect__control,[role='combobox'],[contenteditable='true']";
 const MAG_SEL = ".btn:not(.btn--ghost):not(:disabled),.btn-primary:not(:disabled)";
 const LENS = 440;
 
@@ -32,7 +35,7 @@ export default function InteractiveFX({ enabled = true }) {
     root.classList.add("fx-on");
     const stopText = watchText(document.querySelector(".content"));
     let x = -9999, y = -9999, raf = 0, target = null;
-    let tilted = null, magnet = null, sideHover = false;
+    let tilted = null, magnet = null, sideHover = false, pressed = false, rejected = null;
     const sidebar = () => document.querySelector(".sidebar");
 
     const clearTilt = () => {
@@ -52,8 +55,10 @@ export default function InteractiveFX({ enabled = true }) {
       // Sidebar 3D
       const sb = sidebar();
       if (sb) {
-        const r = sb.getBoundingClientRect();
-        const inside = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+        // Géométrie de mise en page (non inclinée) : pas de rétroaction de l'inclinaison sur le calcul
+        const r = { left: sb.offsetLeft, top: sb.offsetTop, width: sb.offsetWidth, height: sb.offsetHeight };
+        r.right = r.left + r.width; r.bottom = r.top + r.height;
+        const inside = r.width > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
         if (inside) {
           const px = (x - r.left) / r.width, py = (y - r.top) / r.height;
           sb.style.setProperty("--ry", `${((px - 0.5) * 10).toFixed(2)}deg`);
@@ -68,9 +73,11 @@ export default function InteractiveFX({ enabled = true }) {
       }
 
       // Cartes inclinables
-      let card = target?.closest?.(TILT_SEL) || null;
+      let card = pressed ? null : target?.closest?.(TILT_SEL) || null;
+      if (card && card === rejected) card = null;
       let r = card ? card.getBoundingClientRect() : null;
-      if (card && (r.width > TILT_MAX_W || r.height > TILT_MAX_H || card.closest(".modal,.scorem,.sidebar"))) { card = null; r = null; }
+      if (card && card !== tilted && (r.width > TILT_MAX_W || r.height > TILT_MAX_H || card.closest(".modal,.scorem,.sidebar,.modal-overlay")
+        || card.querySelector(NO_TILT_SEL) || card.matches(":focus-within"))) { rejected = card; card = null; r = null; }
       if (card !== tilted) clearTilt();
       if (card) {
         const px = (x - r.left) / r.width - 0.5, py = (y - r.top) / r.height - 0.5;
@@ -87,8 +94,8 @@ export default function InteractiveFX({ enabled = true }) {
       if (btn) {
         const r = btn.getBoundingClientRect();
         const dx = (x - (r.left + r.width / 2)) / r.width, dy = (y - (r.top + r.height / 2)) / r.height;
-        btn.style.setProperty("--mx", `${(dx * 6).toFixed(1)}px`);
-        btn.style.setProperty("--my", `${(dy * 5).toFixed(1)}px`);
+        btn.style.setProperty("--mx", `${(dx * 4).toFixed(1)}px`);
+        btn.style.setProperty("--my", `${(dy * 3).toFixed(1)}px`);
         if (!magnet) { btn.classList.add("is-mag"); magnet = btn; }
       }
     };
@@ -104,7 +111,9 @@ export default function InteractiveFX({ enabled = true }) {
       const sb = sidebar();
       if (sb && sideHover) { sb.classList.remove("is-3d"); sideHover = false; sb.style.setProperty("--ry", "0deg"); sb.style.setProperty("--rx", "0deg"); }
     };
+    const onUp = () => { pressed = false; };
     const onDown = (e) => {
+      pressed = true; rejected = null; clearTilt();
       const host = topRef.current;
       if (!host || e.button !== 0) return;
       const ring = document.createElement("span");
@@ -118,12 +127,16 @@ export default function InteractiveFX({ enabled = true }) {
 
     window.addEventListener("pointermove", onMove, { passive: true });
     window.addEventListener("pointerdown", onDown, { passive: true });
+    window.addEventListener("pointerup", onUp, { passive: true });
+    window.addEventListener("pointercancel", onUp, { passive: true });
     document.documentElement.addEventListener("pointerleave", onLeave);
     window.addEventListener("blur", onLeave);
     return () => {
       cancelAnimationFrame(raf);
       window.removeEventListener("pointermove", onMove);
       window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("pointerup", onUp);
+      window.removeEventListener("pointercancel", onUp);
       document.documentElement.removeEventListener("pointerleave", onLeave);
       window.removeEventListener("blur", onLeave);
       onLeave();

@@ -1,0 +1,16 @@
+/* =====================================================================
+   design/progress.css — CHARGEMENT
+   - Barre réseau (ui/motion.js : .net-progress) : faisceau néon en haut de
+     l'écran pendant les requêtes.
+   - Squelettes de chargement : reflet bleuté.
+   ===================================================================== */
+
+.net-progress{height:2px !important;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--primary) 18%,transparent),transparent)}
+.net-progress::before{width:34% !important;
+  background:linear-gradient(90deg,transparent,#5b8cff 30%,#22d3ee 55%,#a78bfa 80%,transparent) !important;
+  box-shadow:0 0 12px rgba(91,140,255,0.9),0 0 4px rgba(34,211,238,0.9);
+  animation:netbar 1s cubic-bezier(0.4,0,0.2,1) infinite !important}
+
+.skeleton{background:color-mix(in srgb,var(--primary) 7%,var(--chip)) !important}
+.skeleton::after{background:linear-gradient(90deg,transparent,rgba(255,255,255,0.7),transparent) !important}
+html.dark .skeleton::after{background:linear-gradient(90deg,transparent,rgba(120,160,255,0.10),transparent) !important}

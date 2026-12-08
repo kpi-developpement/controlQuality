@@ -41,7 +41,7 @@ export default function AdminAudit() {
       const res = await api.get("/admin/audit", { params: { page, limit: PAGE_SIZE, action: action || undefined } });
       setItems(res.data.items || []);
       setTotal(Number(res.data.total || 0));
-    } catch {} finally { setLoading(false); }
+    } catch { /* ignoré */ } finally { setLoading(false); }
   }
 
   useEffect(() => { load(); }, [page, action]);

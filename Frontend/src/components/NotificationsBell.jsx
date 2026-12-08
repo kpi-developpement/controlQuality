@@ -222,6 +222,7 @@ export default function NotificationsBell() {
 
       {open && (
         <div
+          className="notif-pop"
           style={{
             position: "absolute",
             right: 0,
@@ -296,7 +297,7 @@ export default function NotificationsBell() {
                           const role = u?.role || 'cq';
                           window.dispatchEvent(new CustomEvent('kcq:navigate', { detail: { role, view: 'new', editScoreId: String(scoreId) } }));
                           setOpen(false);
-                        } catch {}
+                        } catch { /* ignoré */ }
                       }}
                       style={{ cursor: scoreId ? 'pointer' : 'default',
                         borderRadius: "0.85rem",

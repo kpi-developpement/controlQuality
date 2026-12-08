@@ -2,7 +2,8 @@ import React, { useState } from "react";
 import { FiMail, FiLock, FiEye, FiEyeOff, FiArrowRight, FiAlertTriangle, FiCheckCircle, FiBarChart2, FiHeadphones } from "react-icons/fi";
 import api from "../api.js";
 import "./login.css";
-import LuxeBackground from "../components/LuxeBackground.jsx";
+import InteractiveFX from "../components/fx/InteractiveFX.jsx";
+import { isLite } from "../ui/perf.js";
 import Ico from "../ui/Ico.jsx";
 
 function Login({ onLoginSuccess }) {
@@ -76,7 +77,7 @@ function Login({ onLoginSuccess }) {
 
       {/* ===== Formulaire ===== */}
       <main className="login__panel">
-        <LuxeBackground variant="login" />
+        <InteractiveFX enabled={!isLite()} />
         <div className={`login__card${shake ? " is-shaking" : ""}`}>
           <div className="login__mobileLogo"><img src="/kyntus.svg" alt="" /></div>
           <div className="login__eyebrow">Espace Qualité</div>

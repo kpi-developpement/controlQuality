@@ -1,0 +1,30 @@
+/* =====================================================================
+   design/login.css — PAGE DE CONNEXION (complète pages/login.css)
+   Le fond en grille de l'application apparaît derrière le formulaire ;
+   carte de connexion en verre avec arête néon, titre en dégradé,
+   champs translucides.
+   ===================================================================== */
+
+.login{background:transparent !important}
+.login__panel{background:transparent}
+
+.login__card{width:min(440px,100%) !important;position:relative;padding:30px 30px 24px;border-radius:24px;isolation:isolate;
+  background:linear-gradient(160deg,color-mix(in srgb,var(--panel) 82%,transparent),color-mix(in srgb,var(--panel) 66%,transparent));
+  backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.7),0 30px 70px -28px rgba(10,25,70,0.45),0 0 80px -30px color-mix(in srgb,var(--primary) 55%,transparent)}
+html.dark .login__card{box-shadow:inset 0 1px 0 rgba(255,255,255,0.06),0 30px 70px -24px rgba(0,0,0,0.7),0 0 80px -26px rgba(59,111,245,0.5)}
+/* Arête néon (bordure dégradée) */
+.login__card::before{content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;z-index:1;
+  background:conic-gradient(from 210deg,rgba(91,140,255,0.9),rgba(34,211,238,0.75),rgba(167,139,250,0.85),rgba(255,255,255,0.5),rgba(91,140,255,0.9));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);opacity:0.7}
+
+.login__title{background:linear-gradient(100deg,var(--heading) 0%,var(--heading) 45%,var(--primary) 70%,var(--c-violet) 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html.dark .login__title{background:linear-gradient(100deg,#eef2ff 0%,#eef2ff 45%,#8aacff 70%,#b79cff 100%);-webkit-background-clip:text;background-clip:text}
+
+.login__input{background:color-mix(in srgb,var(--panel) 70%,transparent) !important}
+.login__input:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent),0 0 24px -8px color-mix(in srgb,var(--c-cyan) 60%,transparent) !important}
+.login__submit{box-shadow:0 10px 26px -10px rgba(36,86,230,0.8),0 0 30px -12px rgba(34,211,238,0.5)}
+
+html.perf-lite .login__card{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel)}

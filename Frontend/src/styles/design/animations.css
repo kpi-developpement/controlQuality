@@ -18,8 +18,7 @@
 .nav__section:nth-of-type(n+4) .nav__item{animation-delay:190ms}
 /* Barre du haut */
 .topbar{animation:aEnterDown 380ms var(--ease-out) backwards}
-/* Tableaux : la surface monte, puis les lignes */
-.g-table,.card:has(.data-table){animation:aEnterUp 520ms var(--ease-out) backwards}
+/* Tableaux : les lignes arrivent en cascade (la surface suit l'entrée de page) */
 .g-grid tbody tr{animation:aRow 360ms var(--ease-out) backwards}
 .g-grid tbody tr:nth-child(1){animation-delay:60ms}
 .g-grid tbody tr:nth-child(2){animation-delay:90ms}
@@ -75,7 +74,6 @@
 /* =============== Keyframes =============== */
 @keyframes aEnterLeft{from{opacity:0;transform:translateX(-10px)}to{opacity:1;transform:none}}
 @keyframes aEnterDown{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
-@keyframes aEnterUp{from{opacity:0;transform:translateY(14px) scale(0.99)}to{opacity:1;transform:none}}
 @keyframes aRow{from{opacity:0;transform:translateX(-6px)}to{opacity:1;transform:none}}
 @keyframes aPop{from{opacity:0;transform:translateY(8px) scale(0.96)}to{opacity:1;transform:none}}
 @keyframes aSweep{from{background-position:200% 0}to{background-position:0% 0}}

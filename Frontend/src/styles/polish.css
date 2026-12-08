@@ -121,7 +121,6 @@ html.perf-lite .card::before,html.perf-lite .card::after{display:none}
 html.perf-lite .card,html.perf-lite .card:hover{box-shadow:var(--shadow-xs);transform:none}
 html.perf-lite .btn::after{display:none}
 html.perf-lite .page-title,html.perf-lite .stat-card__value,html.perf-lite .page-title + div{animation:none;filter:none}
-html.perf-lite .content.is-entering,html.perf-lite .content.is-entering .page > *,html.perf-lite .content.is-entering .page > div > .card{animation-duration:180ms !important;animation-delay:0ms !important}
 html.perf-lite *{transition-duration:120ms !important}
 
 /* =====================================================================

@@ -18,11 +18,13 @@
 html.dark .content .page-title,html.dark .content .dash-head__title{
   background:linear-gradient(100deg,#eef2ff 0%,#eef2ff 38%,#8aacff 48%,#b79cff 54%,#5fd4f0 58%,#eef2ff 68%,#eef2ff 100%) !important;
   background-size:260% 100% !important;-webkit-background-clip:text !important;background-clip:text !important}
-/* L'icône garde sa pastille blanche */
+/* L'icône garde sa pastille blanche ; tout élément imbriqué (pastille, compteur…) reste lisible */
 .content .page-title svg,.content .page-title .ico{-webkit-text-fill-color:#fff !important}
+.content .page-title :not(svg):not(svg *):not(.ico),.content .dash-head__title :not(svg):not(svg *){-webkit-text-fill-color:currentColor}
 
-/* Soulignement néon */
-.content .page-title::after,.content .dash-head__title::after{content:"" !important;display:block !important;position:absolute;left:0;bottom:-7px;
+/* Soulignement néon (dans sa propre marge : ne touche jamais le sous-titre) */
+.content .page-title,.content .dash-head__title{padding-bottom:9px !important}
+.content .page-title::after,.content .dash-head__title::after{content:"" !important;display:block !important;position:absolute;left:0;bottom:0;
   width:56px;height:3px;border-radius:3px;background:var(--grad-accent);
   box-shadow:0 0 10px color-mix(in srgb,var(--primary) 70%,transparent),0 0 2px var(--c-cyan);
   transform-origin:left;animation:tLine 800ms var(--ease-out) 250ms backwards}
@@ -49,10 +51,10 @@ html.dark .stat-card__value,html.dark .mini-stat__value{background:linear-gradie
 .data-table thead th:hover,.g-grid thead th:hover{color:var(--primary) !important}
 
 /* ---- Liens du contenu : soulignement qui se dessine ---- */
-.content a:not(.btn):not(.btn-primary):not(.btn--ghost):not([class*="nav"]){
+.content a:not([class]){
   background-image:linear-gradient(90deg,var(--primary),var(--c-violet));background-size:0% 1.5px;background-repeat:no-repeat;background-position:0 100%;
   text-decoration:none;transition:background-size var(--dur-slow) var(--ease-out),color var(--dur-fast)}
-.content a:not(.btn):not(.btn-primary):not(.btn--ghost):not([class*="nav"]):hover{background-size:100% 1.5px}
+.content a:not([class]):hover{background-size:100% 1.5px}
 
 /* ---- Sélection de texte ---- */
 ::selection{background:color-mix(in srgb,var(--primary) 26%,transparent);color:var(--heading)}

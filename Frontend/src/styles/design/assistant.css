@@ -1,0 +1,28 @@
+/* =====================================================================
+   design/assistant.css — ASSISTANT IA (bouton flottant + fenêtre)
+   Orbe lumineux avec anneau qui tourne lentement ; fenêtre de discussion
+   en verre. Styles en ligne d'AppShell remplacés via !important.
+   ===================================================================== */
+
+.ai-fab{width:52px !important;height:52px !important;border-radius:50% !important;overflow:visible !important;isolation:isolate;
+  background:radial-gradient(circle at 32% 28%,#7aa2ff 0%,#3b6ff5 38%,#5b4cf0 72%,#3a2fb8 100%) !important;
+  box-shadow:0 12px 30px -8px rgba(36,86,230,0.75),inset 0 1px 0 rgba(255,255,255,0.35),0 0 26px -4px rgba(34,211,238,0.45) !important}
+/* Anneau néon qui tourne (transform uniquement) */
+.ai-fab::before{content:"";position:absolute;inset:-4px;border-radius:50%;z-index:-1;pointer-events:none;
+  background:conic-gradient(from 0deg,#22d3ee,#5b8cff,#a78bfa,transparent 70%,#22d3ee);
+  -webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);
+  animation:aiRing 4.5s linear infinite;opacity:0.9}
+.ai-fab::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 30% 25%,rgba(255,255,255,0.45),transparent 45%)}
+@keyframes aiRing{to{transform:rotate(360deg)}}
+
+/* Fenêtre de discussion en verre */
+.ai-chat{background:color-mix(in srgb,var(--panel) 88%,transparent) !important;
+  backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);
+  border:1px solid color-mix(in srgb,var(--primary) 20%,var(--border)) !important;
+  box-shadow:0 30px 70px -24px rgba(10,25,70,0.55),0 0 60px -24px color-mix(in srgb,var(--primary) 60%,transparent) !important}
+
+html.kcq-paused .ai-fab::before{animation-play-state:paused}
+html.perf-lite .ai-fab::before{animation:none}
+html.perf-lite .ai-chat{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel) !important}
+@media (prefers-reduced-motion: reduce){.ai-fab::before{animation:none}}

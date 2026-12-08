@@ -63,6 +63,7 @@ html.fx-on .is-tilt{
 
 /* ---- Boutons aimantés ---- */
 html.fx-on .btn.is-mag,html.fx-on .btn-primary.is-mag{transform:translate(var(--mx,0),var(--my,0)) translateY(-1px)}
+html.fx-on .btn.is-mag:active,html.fx-on .btn-primary.is-mag:active{transform:translate(var(--mx,0),var(--my,0)) scale(0.97)}
 
 @keyframes fxOrbA{to{transform:translate3d(120px,90px,0) scale(1.15)}}
 @keyframes fxOrbB{to{transform:translate3d(-30px,-110px,0) scale(0.9)}}

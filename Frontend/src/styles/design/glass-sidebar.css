@@ -98,6 +98,16 @@ html.dark .nav__glider{background:linear-gradient(90deg,rgba(90,140,255,0.34),rg
 .sidebar .nav__item{transition:background-color var(--dur-fast),color var(--dur-fast),box-shadow var(--dur),transform var(--dur) var(--ease-out)}
 .sidebar .nav__item:hover:not(.nav__item--active){transform:translateX(3px)}
 
+/* ---- Liste du menu : défile avec un fondu en bas ; plus compacte sur les écrans peu hauts ---- */
+.sidebar .nav{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 22px),transparent);
+  overscroll-behavior:contain;scrollbar-width:thin}
+@media (max-height:820px){
+  .sidebar .nav__item{height:29px}
+  .sidebar .nav__section{margin-top:8px}
+  .sidebar .nav__title{padding-bottom:4px}
+  .sidebar__top{padding:10px 14px 6px !important}
+}
+
 /* ---- Mobile : plaque collée au bord ---- */
 @media (max-width:768px){
   :root{--sb-gap:0px}

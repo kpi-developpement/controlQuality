@@ -1,0 +1,9 @@
+/* =====================================================================
+   design/scrollbars.css — BARRES DE DÉFILEMENT fines et teintées
+   (propriétés standard : Chrome, Edge, Firefox). La liste du menu garde
+   sa barre invisible jusqu'au survol (index.css).
+   ===================================================================== */
+
+html{scrollbar-color:color-mix(in srgb,var(--primary) 30%,transparent) transparent}
+html.dark{scrollbar-color:rgba(120,150,255,0.30) transparent}
+.content *,.modal,.scorem,.mselect__menu-list,.kselect__menu,.cmd-menu,.notif-pop,.ai-chat *{scrollbar-width:thin}

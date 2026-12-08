@@ -1,0 +1,56 @@
+/* =====================================================================
+   design/overlays.css — TOUT CE QUI FLOTTE AU-DESSUS DE LA PAGE
+   Modales (voile, panneau, entrée 3D), listes déroulantes, palette Ctrl+K,
+   menu des notifications, info-bulles, toasts : verre + liseré néon.
+   ===================================================================== */
+
+/* ---- Voile des modales : nuit bleutée, léger flou ---- */
+.modal-overlay:not(.modal-overlay--drawer){
+  background:radial-gradient(1200px 720px at 50% 18%,rgba(36,70,190,0.20),rgba(6,10,28,0.52)) !important;
+  backdrop-filter:blur(6px) saturate(130%);-webkit-backdrop-filter:blur(6px) saturate(130%)}
+html.dark .modal-overlay:not(.modal-overlay--drawer){background:radial-gradient(1200px 720px at 50% 18%,rgba(59,111,245,0.16),rgba(2,4,14,0.72)) !important}
+
+/* ---- Panneau de modale : liseré néon + halo ---- */
+.modal,.scorem{
+  box-shadow:0 0 0 1px color-mix(in srgb,var(--primary) 18%,transparent),0 40px 90px -30px rgba(5,12,40,0.55),
+    0 0 90px -34px color-mix(in srgb,var(--primary) 60%,transparent) !important}
+.modal:not(.scorem--drawer){animation:oModalIn 420ms cubic-bezier(0.22,1,0.36,1) backwards !important}
+.modal::before{height:2px !important;background:linear-gradient(90deg,transparent,var(--c-cyan) 20%,var(--primary) 45%,var(--c-violet) 70%,transparent) !important;
+  background-size:200% 100% !important;animation:aSweep 6s linear infinite}
+@keyframes oModalIn{from{opacity:0;transform:perspective(900px) translateY(18px) rotateX(9deg) scale(0.97)}to{opacity:1;transform:none}}
+
+/* ---- Listes déroulantes, palette Ctrl+K, notifications : verre ---- */
+.mselect__menu,.kselect__menu,.cmd-menu,.notif-pop{
+  background:color-mix(in srgb,var(--panel) 86%,transparent) !important;
+  backdrop-filter:blur(16px) saturate(180%);-webkit-backdrop-filter:blur(16px) saturate(180%);
+  border:1px solid color-mix(in srgb,var(--primary) 16%,var(--border)) !important;
+  box-shadow:0 24px 50px -18px rgba(10,25,70,0.45),inset 0 1px 0 rgba(255,255,255,0.45),0 0 40px -20px color-mix(in srgb,var(--primary) 55%,transparent) !important}
+html.dark .mselect__menu,html.dark .kselect__menu,html.dark .cmd-menu,html.dark .notif-pop{
+  background:color-mix(in srgb,var(--panel) 84%,transparent) !important;box-shadow:0 24px 50px -18px rgba(0,0,0,0.7),inset 0 1px 0 rgba(255,255,255,0.05),0 0 40px -18px rgba(59,111,245,0.5) !important}
+.notif-pop{animation:dPopIn 200ms var(--ease-out)}
+/* Option active : rail néon à gauche */
+.mselect__option--is-focused,.kselect__opt.is-active,.cmd-menu__item--active{box-shadow:inset 2px 0 0 var(--primary)}
+.cmd-menu__item{transition:background-color var(--dur-fast),box-shadow var(--dur-fast),padding-left var(--dur) var(--ease-out)}
+.cmd-menu__item--active{padding-left:14px}
+
+/* ---- Info-bulles ---- */
+.rail-tip{background:rgba(12,20,46,0.88) !important;color:#eef3ff !important;border:1px solid rgba(140,170,255,0.28) !important;
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 26px -10px rgba(5,12,40,0.6),0 0 18px -6px rgba(59,111,245,0.6) !important}
+
+/* ---- Toasts : liseré lumineux de la couleur du message ---- */
+.kcq-toast{box-shadow:var(--shadow-lg),0 0 0 1px color-mix(in srgb,var(--toast-color) 22%,transparent),0 0 34px -14px var(--toast-color) !important}
+
+/* ---- Mode léger : pas de flou ---- */
+html.perf-lite .mselect__menu,html.perf-lite .kselect__menu,html.perf-lite .cmd-menu,html.perf-lite .notif-pop,html.perf-lite .rail-tip{
+  backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--panel) !important}
+html.perf-lite .rail-tip{background:#0f1730 !important}
+html.perf-lite .modal-overlay:not(.modal-overlay--drawer){backdrop-filter:none;-webkit-backdrop-filter:none}
+html.perf-lite .modal::before{animation:none}
+html.kcq-paused .modal::before{animation-play-state:paused}
+
+/* ---- Mouvement réduit : simple fondu, pas de bascule 3D ---- */
+@keyframes oFade{from{opacity:0}to{opacity:1}}
+@media (prefers-reduced-motion: reduce){
+  .modal:not(.scorem--drawer){animation:oFade 160ms ease-out backwards !important}
+  .modal::before,.notif-pop{animation:none}
+}

@@ -1,0 +1,25 @@
+/* =====================================================================
+   design/topbar.css — BARRE DU HAUT
+   Verre + fil néon qui s'allume quand on fait défiler, recherche avec
+   halo au focus, boutons d'icône lumineux au survol.
+   ===================================================================== */
+
+.topbar::after{content:"" !important;display:block !important;position:absolute;left:0;right:0;bottom:-1px;height:1px;pointer-events:none;
+  background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--primary) 50%,transparent) 25%,color-mix(in srgb,var(--c-cyan) 60%,transparent) 50%,color-mix(in srgb,var(--c-violet) 50%,transparent) 75%,transparent);
+  opacity:0;transition:opacity var(--dur-slow) var(--ease-out)}
+.topbar.is-scrolled::after{opacity:1}
+
+/* Recherche : halo néon au focus */
+.search{transition:box-shadow var(--dur) var(--ease-out),border-color var(--dur-fast),background-color var(--dur-fast)}
+.search:focus-within{border-color:var(--primary) !important;
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 16%,transparent),0 0 26px -8px color-mix(in srgb,var(--c-cyan) 60%,transparent) !important}
+
+/* Boutons d'icône de la barre : halo au survol */
+.topbar .iconbtn{position:relative}
+.topbar .iconbtn:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--primary) 22%,transparent),0 6px 18px -8px color-mix(in srgb,var(--primary) 70%,transparent)}
+.topbar .perf-toggle.is-on{color:var(--warning);background:var(--warning-bg)}
+
+/* Fil d'Ariane : la page courante en dégradé */
+.topbar__title{background:linear-gradient(90deg,var(--heading),color-mix(in srgb,var(--primary) 75%,var(--heading)));
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+html.dark .topbar__title{background:linear-gradient(90deg,#eef2ff,#9db8ff);-webkit-background-clip:text;background-clip:text}

@@ -62,3 +62,30 @@ html.dark .g-table,html.dark .card:has(> table),html.dark .card:has(.data-table)
 .g-person__name,.g-person__sub{max-width:112px}
 .g-grid th,.g-grid td{padding-left:7px !important;padding-right:7px !important}
 .g-grid .g-actions,.g-grid .g-actions-h{padding-left:4px !important;padding-right:6px !important}
+
+/* Le score ne se coupe jamais en deux lignes */
+.g-score__v{white-space:nowrap}
+
+/* Écrans de portable (≤ 1560 px, ex. 1920 à 125 %) : la grille tient sans défilement horizontal */
+@media (max-width:1560px){
+  .g-person__name,.g-person__sub{max-width:96px}
+  .g-score{min-width:84px;gap:6px}
+  .g-score__bar{max-width:30px}
+  .g-grid th,.g-grid td{padding-left:6px !important;padding-right:6px !important}
+  .g-grid .g-copy__txt{font-size:11.5px !important}
+}
+
+/* Petits portables (≤ 1480 px) : grille compacte — score en chiffres seuls, texte 12 px */
+@media (max-width:1480px){
+  .g-grid{font-size:12px}
+  .g-grid td,.g-grid .g-person__name{font-size:12px}
+  .g-person__name,.g-person__sub{max-width:80px}
+  .g-grid .g-person{gap:6px}
+  .g-score__bar{display:none}
+  .g-score{min-width:0}
+  .g-grid th,.g-grid td{padding-left:5px !important;padding-right:5px !important}
+  .g-grid .g-avatar{width:24px;height:24px;font-size:10px}
+  .g-badges{min-width:92px}
+  .g-grid .g-stack .badge,.g-grid .g-badges .badge{font-size:10.5px;padding:1px 6px}
+  .g-iact{width:24px;height:24px}
+}
