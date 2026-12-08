@@ -490,6 +490,8 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
   const selectedGrid = useMemo(() => (grids || []).find((g) => String(g._id) === String(gridId)), [grids, gridId]);
   // Grilles proposées : seulement celles de la cellule de l'agent (la grille déjà enregistrée reste visible en modification)
   const cellGrids = useMemo(() => {
+    // Séance de calibrage : la grille imposée par l'admin, quel que soit le périmètre du participant
+    if (sessionCtx?.gridId) return (grids || []).filter((g) => String(g._id) === String(sessionCtx.gridId));
     if (!pilotId) return grids || [];
     const cellDoc = (cellsRef || []).find((c) => c.name === pilotCell) || (pilotCell ? { name: pilotCell } : null);
     const list = gridsForCell(grids, cellDoc);
@@ -498,10 +500,10 @@ export default function NewEvaluationPage({ title = "Nouvelle évaluation", edit
       if (cur && (editScoreId || effectiveIsPicking)) return [cur, ...list];
     }
     return list;
-  }, [grids, cellsRef, pilotCell, pilotId, gridId, editScoreId, effectiveIsPicking]);
+  }, [grids, cellsRef, pilotCell, pilotId, gridId, editScoreId, effectiveIsPicking, sessionCtx]);
   // Agent changé : la grille choisie n'appartient plus à sa cellule → on la retire
   useEffect(() => {
-    if (!gridId || editScoreId || effectiveIsPicking || !pilotId || !pilotCell || !cellsRef.length) return;
+    if (!gridId || sessionCtx || editScoreId || effectiveIsPicking || !pilotId || !pilotCell || !cellsRef.length) return;
     if (!cellGrids.some((g) => String(g._id) === String(gridId))) setGridId("");
   }, [cellGrids]);
   const gridType = (selectedGrid?.gridType || "classic").toString();

@@ -1,5 +1,15 @@
 import React from "react";
-import Select from "react-select";
+import Select, { components as RS } from "react-select";
+
+const MAX_CHIPS = 2;
+/** Liste compacte : deux puces, puis « +N » (toutes les valeurs restent visibles dans l'infobulle). */
+function CompactMultiValue(props) {
+  const all = props.selectProps.value || [];
+  if (props.index < MAX_CHIPS) return <RS.MultiValue {...props} />;
+  if (props.index > MAX_CHIPS) return null;
+  return <span className="mselect__more" title={all.map((o) => o.label).join(", ")}>+{all.length - MAX_CHIPS}</span>;
+}
+const COMPACT = { MultiValue: CompactMultiValue };
 
 export default function MultiSelect({
   value,
@@ -9,6 +19,7 @@ export default function MultiSelect({
   isMulti = true,
   isClearable = true,
   isDisabled = false,
+  wrap = false,
 }) {
   const safeOptions = Array.isArray(options) ? options : [];
   const safeValue = Array.isArray(value) ? value : value ? [value] : [];
@@ -23,6 +34,7 @@ export default function MultiSelect({
       menuPlacement="auto"
       closeMenuOnScroll={(e) => !(e.target instanceof Element && e.target.closest(".mselect__menu-list, [class*='MenuList']"))}
       isMulti={isMulti}
+      components={wrap ? undefined : COMPACT}
       isClearable={isClearable}
       isDisabled={isDisabled}
       options={safeOptions}
@@ -48,12 +60,13 @@ export default function MultiSelect({
         }),
         valueContainer: (base) => ({
           ...base,
-          flexWrap: "nowrap",
+          flexWrap: wrap ? "wrap" : "nowrap",
           overflow: "hidden",
           padding: "2px 8px",
         }),
         multiValue: (base) => ({
           ...base,
+          flexShrink: 0,
           maxWidth: 140,
           borderRadius: 999,
           background: "var(--primary-bg)",

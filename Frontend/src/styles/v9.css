@@ -346,3 +346,8 @@ html.kcq-paused .ico-dot::after,html.perf-lite .ico-dot::after{animation:none;op
 .struct-group__title svg{color:var(--primary)}
 .struct-sub{border-left:2px solid color-mix(in srgb,var(--primary) 30%,transparent);padding-left:12px;margin:6px 0 12px}
 .struct-sub__title{display:flex;align-items:center;gap:6px;font-weight:700;font-size:0.88rem;margin-bottom:8px;color:var(--text-secondary)}
+
+/* MultiSelect compact : compteur « +N » après deux puces */
+.mselect__more{flex-shrink:0;display:inline-flex;align-items:center;height:22px;padding:0 8px;margin:2px;border-radius:999px;font-size:.75rem;font-weight:700;color:var(--primary);background:var(--primary-bg);border:1px solid var(--primary-border);white-space:nowrap}
+.filters-card .filters-grid{row-gap:16px !important}
+.filters-card .filters-grid > div > .label{display:block;margin-bottom:6px;line-height:1.2}

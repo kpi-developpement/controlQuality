@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from "react";
 import Ico from "../../../ui/Ico.jsx";
-import { primeMonthText } from "../../../utils/evalMeta.js";
+import { primeMonthText, scorePercent } from "../../../utils/evalMeta.js";
 
 // Couleurs des notations : NA gris, PC/C vert, PNC/NC orange, NP rouge
 // NA gris (cliquable), PC/C vert, PNC orange, NP/NC rouge
@@ -52,7 +52,7 @@ export default function EditScoreModal({ score, onClose, onSave, isSaving, readO
 
   const pilotName = score?.pilotName || score?.pilot?.name || (typeof score?.pilot === "string" ? score.pilot : "");
   const evaluatorName = score?.evaluatorName || score?.evaluator?.name || "";
-  const pct = Number(score?.compliancePercent ?? score?.avgPercent ?? 0);
+  const pct = Number(scorePercent(score) || 0);
   const counts = items.reduce((acc, it) => { acc[it.status || "—"] = (acc[it.status || "—"] || 0) + 1; return acc; }, {});
 
   return (

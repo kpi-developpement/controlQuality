@@ -45,13 +45,13 @@ export default function AffectationFields({ role, value, onChange, contracts = [
     <div className="aff">
       <div className="aff__chain">
         <div className="label">Contrat(s){required ? " *" : ""}
-          <MultiSelect options={keep(contractOpts, selContracts)} value={selContracts} onChange={setMulti("contract", "extraContracts")} placeholder="Choisir le contrat…" />
+          <MultiSelect wrap options={keep(contractOpts, selContracts)} value={selContracts} onChange={setMulti("contract", "extraContracts")} placeholder="Choisir le contrat…" />
         </div>
         <div className="label">Projet(s){required ? " *" : ""}
-          <MultiSelect options={keep(projectOpts, selProjects)} value={selProjects} onChange={setMulti("project", "extraProjects")} placeholder={selContracts.length ? "Choisir le projet…" : "Choisir d'abord le contrat"} />
+          <MultiSelect wrap options={keep(projectOpts, selProjects)} value={selProjects} onChange={setMulti("project", "extraProjects")} placeholder={selContracts.length ? "Choisir le projet…" : "Choisir d'abord le contrat"} />
         </div>
         <div className="label">Cellule(s){required ? " *" : ""}
-          <MultiSelect options={keep(cellOpts, selCells)} value={selCells} onChange={setMulti("cell", "extraCells")} placeholder={selProjects.length ? "Choisir la cellule…" : "Choisir d'abord le projet"} />
+          <MultiSelect wrap options={keep(cellOpts, selCells)} value={selCells} onChange={setMulti("cell", "extraCells")} placeholder={selProjects.length ? "Choisir la cellule…" : "Choisir d'abord le projet"} />
         </div>
       </div>
       <div className="aff__hint">Le premier choix de chaque liste est le principal ; les suivants sont des autorisations supplémentaires.</div>

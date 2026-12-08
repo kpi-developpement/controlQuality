@@ -15,6 +15,7 @@ import { isInCurrentEditCycle } from "../../utils/editCycle.js";
 import { isContestOpen, CONTESTABLE_EVALUATORS } from "../../utils/businessDays.js";
 import { localDate } from "../../utils/period.mjs";
 import { toast } from "../../toast/toastBus.js";
+import usePersistentState from "../../hooks/usePersistentState.js";
 import {
   evalWorkbook, fmtDate, scorePercent, scoreBadgeClass, primeMonthText, ROLE_LABELS,
   coachingState, coachingLabel, coachingBadgeClass, PRODUCTION_TYPES_CSV,
@@ -61,11 +62,12 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
     window.dispatchEvent(new CustomEvent("kcq:navigate", { detail: { role: user.role || role, view: isCalib ? "calibration_new" : "new", editScoreId: "" } }));
   };
 
-  const [filters, setFilters] = useState(() => initialScopeFilters({ mode: "month", anchor: localDate() }));
-  const [primeSel, setPrimeSel] = useState([]);
-  const [pickingPrime, setPickingPrime] = useState("");
-  const [contestedOnly, setContestedOnly] = useState(false);
-  const [closureQ, setClosureQ] = useState("");
+  const fk = `${kind}:${role}`;
+  const [filters, setFilters] = usePersistentState(`${fk}:filters`, () => initialScopeFilters({ mode: "month", anchor: localDate() }));
+  const [primeSel, setPrimeSel] = usePersistentState(`${fk}:prime`, []);
+  const [pickingPrime, setPickingPrime] = usePersistentState(`${fk}:picking`, "");
+  const [contestedOnly, setContestedOnly] = usePersistentState(`${fk}:contested`, false);
+  const [closureQ, setClosureQ] = usePersistentState(`${fk}:closure`, "");
   const [page, setPage] = useState(1);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
@@ -232,7 +234,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
           <table className="data-table">
             <thead>
               <tr>
-                <th>Date</th><th>Agent</th><th>Contrat</th><th>Projet</th><th>Cellule</th><th>Évaluateur</th><th>Dossier évalué</th>
+                <th>Date</th><th>Agent</th><th>Contrat</th><th>Projet</th><th>Cellule</th><th>Évaluateur</th><th>Dossier évalué</th><th>Code de clôture</th>
                 <th>Prime</th><th>Mois prime</th><th>Score</th><th>Coaching</th><th>Signature</th><th>Contestée</th><th>Actions</th>
               </tr>
             </thead>
@@ -249,6 +251,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
                     <td><span className="badge badge--muted">{s.pilotCell || s.pilot?.cell || s.cellAtEvaluation || "—"}</span></td>
                     <td>{s.evaluatorName || s.evaluator?.name || "—"}<div style={{ color: "var(--muted)", fontSize: "0.72rem" }}>{ROLE_LABELS[s.evaluatorRole || s.evaluator?.role] || ""}</div></td>
                     <td style={{ fontFamily: "monospace", fontSize: "0.8rem", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={s.eps || ""}>{s.eps || "—"}</td>
+                    <td style={{ fontSize: "0.8rem", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={s.closureCode || ""}>{s.closureCode || "—"}</td>
                     <td>{s.pickingPrime ? <span className="badge badge--primary">Oui</span> : <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>Non</span>}</td>
                     <td style={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{primeMonthText(s.primeMonth) || "—"}</td>
                     <td><span className={scoreBadgeClass(pct)}>{pct.toFixed(1)} %</span></td>
@@ -267,8 +270,8 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
                   </tr>
                 );
               })}
-              {!loading && items.length === 0 && <tr><td colSpan={14} className="empty-state"><div className="empty-state__text">{isCalib ? "Aucun calibrage pour ces filtres." : "Aucune évaluation pour ces filtres."}</div></td></tr>}
-              {loading && <tr><td colSpan={14} style={{ color: "var(--muted)", padding: 16 }}>Chargement…</td></tr>}
+              {!loading && items.length === 0 && <tr><td colSpan={15} className="empty-state"><div className="empty-state__text">{isCalib ? "Aucun calibrage pour ces filtres." : "Aucune évaluation pour ces filtres."}</div></td></tr>}
+              {loading && <tr><td colSpan={15} style={{ color: "var(--muted)", padding: 16 }}>Chargement…</td></tr>}
             </tbody>
           </table>
         </div>

@@ -8,6 +8,7 @@ import { initialCoachingFilters, coachingParams } from "../../utils/coachingFilt
 import { fetchComplete } from "../../utils/fetchComplete.js";
 import Ico from "../../ui/Ico.jsx";
 import Select from "../../ui/Select.jsx";
+import usePersistentState from "../../hooks/usePersistentState.js";
 
 const fmtDate = (d) => { if (!d) return "—"; const dt = new Date(d); return isNaN(dt.getTime()) ? "—" : dt.toLocaleDateString("fr-FR"); };
 const fmtFull = (d) => { if (!d) return "—"; const dt = new Date(d); return isNaN(dt.getTime()) ? "—" : dt.toLocaleString("fr-FR"); };
@@ -15,7 +16,7 @@ const statusLabel = (s) => s === "open" ? "Ouvert" : s === "in_progress" ? "En c
 const isOverdue = (d, status) => d && status !== "done" && new Date(d) < new Date(new Date().toDateString());
 
 export default function CoachingView({ readOnly = false }) {
-  const [filters, setFilters] = useState(initialCoachingFilters);
+  const [filters, setFilters] = usePersistentState(`coaching:${readOnly ? "ro" : "rw"}:filters`, initialCoachingFilters);
   const [summary, setSummary] = useState(null);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -23,7 +24,7 @@ export default function CoachingView({ readOnly = false }) {
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
-  const [filterStatus, setFilterStatus] = useState("");
+  const [filterStatus, setFilterStatus] = usePersistentState("coaching:status", "");
   const [loading, setLoading] = useState(true);
   const [detail, setDetail] = useState(null);
   const pageSize = 50;

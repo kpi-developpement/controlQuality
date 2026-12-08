@@ -162,7 +162,7 @@ async function validateHierarchy(fields) {
  * Besoins V3 : tout utilisateur (hors admin) est rattaché à Contrat > Projet > Cellule.
  * Le projet doit appartenir au contrat et la cellule au projet quand le référentiel le précise.
  */
-async function requireAffectation({ role, contract, project, cell }) {
+async function requireAffectation({ role, contract, project, cell, extraContracts, extraProjects, extraCells }) {
   if (role === "admin") return;
   const c = String(contract || "").trim();
   const p = String(project || "").trim();
@@ -170,11 +170,21 @@ async function requireAffectation({ role, contract, project, cell }) {
   if (!c || !p || !ce) throw Object.assign(new Error("Affectation obligatoire : contrat, projet et cellule."), { status: 400 });
   const Project = require("../models/Project");
   const norm = (x) => String(x || "").trim().toLowerCase();
-  const pr = await Project.findOne({ name: p }).select("contract").lean();
-  if (pr && pr.contract && norm(pr.contract) !== norm(c)) throw Object.assign(new Error(`Le projet « ${p} » appartient au contrat « ${pr.contract} ».`), { status: 400 });
-  const cl = await Cell.findOne({ name: ce }).select("project contract").lean();
-  if (cl && cl.project && norm(cl.project) !== norm(p)) throw Object.assign(new Error(`La cellule « ${ce} » appartient au projet « ${cl.project} ».`), { status: 400 });
-  if (cl && !cl.project && cl.contract && norm(cl.contract) !== norm(c)) throw Object.assign(new Error(`La cellule « ${ce} » appartient au contrat « ${cl.contract} ».`), { status: 400 });
+  const all = (main, extra) => [...new Set([main, ...(Array.isArray(extra) ? extra : [])].map((x) => String(x || "").trim()).filter(Boolean))];
+  const contracts = all(c, extraContracts);
+  const projects = all(p, extraProjects);
+  const cells = all(ce, extraCells);
+  const has = (list, v) => list.some((x) => norm(x) === norm(v));
+  // Sélection multiple : chaque projet doit appartenir à l'un des contrats choisis, chaque cellule à l'un des projets choisis
+  const prs = await Project.find({ name: { $in: projects } }).select("name contract").lean();
+  for (const pr of prs) {
+    if (pr.contract && !has(contracts, pr.contract)) throw Object.assign(new Error(`Le projet « ${pr.name} » appartient au contrat « ${pr.contract} » : ajoutez ce contrat.`), { status: 400 });
+  }
+  const cls = await Cell.find({ name: { $in: cells } }).select("name project contract").lean();
+  for (const cl of cls) {
+    if (cl.project && !has(projects, cl.project)) throw Object.assign(new Error(`La cellule « ${cl.name} » appartient au projet « ${cl.project} » : ajoutez ce projet.`), { status: 400 });
+    if (!cl.project && cl.contract && !has(contracts, cl.contract)) throw Object.assign(new Error(`La cellule « ${cl.name} » appartient au contrat « ${cl.contract} » : ajoutez ce contrat.`), { status: 400 });
+  }
 }
 
 /** Import : responsable désigné par e-mail, nom ou identifiant. */
@@ -275,7 +285,7 @@ router.post(
       try {
         scopeFields = pickScopeFields(req.body);
         await validateHierarchy(scopeFields);
-        await requireAffectation({ role, contract: scopeFields.contract, project: scopeFields.project, cell });
+        await requireAffectation({ role, contract: scopeFields.contract, project: scopeFields.project, cell, extraContracts: scopeFields.extraContracts, extraProjects: scopeFields.extraProjects, extraCells: scopeFields.extraCells });
       }
       catch (e) { return res.status(e.status || 400).json({ message: e.message }); }
 
@@ -482,7 +492,7 @@ router.post(
             if (ref) bulkScope.referent = ref;
             if (sup) bulkScope.superviseur = sup;
             if (cdp) bulkScope.cdp = cdp;
-            if (VALID_ROLES.includes(role)) await requireAffectation({ role, contract: bulkScope.contract, project: bulkScope.project, cell });
+            if (VALID_ROLES.includes(role)) await requireAffectation({ ...bulkScope, role, cell });
           } catch (e) {
             errors.push({ entry: { ...raw, password: undefined }, error: e.message });
             continue;
@@ -659,11 +669,11 @@ router.patch(
         await validateHierarchy(sf);
         Object.assign(update, sf);
         // Affectation Contrat > Projet > Cellule : vérifiée dès qu'un de ces champs (ou le rôle) change
-        if (["contract", "project", "cell", "role"].some((k) => req.body[k] !== undefined)) {
-          const cur = await User.findById(id).select("role contract project cell").lean();
+        if (["contract", "project", "cell", "role", "extraContracts", "extraProjects", "extraCells"].some((k) => req.body[k] !== undefined)) {
+          const cur = await User.findById(id).select("role contract project cell extraContracts extraProjects extraCells").lean();
           if (cur) {
             const merged = { ...cur, ...update };
-            await requireAffectation({ role: merged.role, contract: merged.contract, project: merged.project, cell: merged.cell });
+            await requireAffectation(merged);
           }
         }
       }

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../api";
 import Select from "../ui/Select.jsx";
+import MultiSelect from "./MultiSelect.jsx";
 import { fmtDate, scorePercent } from "../utils/evalMeta.js";
 
 /**
@@ -12,7 +13,9 @@ import { fmtDate, scorePercent } from "../utils/evalMeta.js";
  */
 export default function CoachingCreateModal({ score = null, pilots = [], onClose, onCreated }) {
   const presetPilot = String(score?.pilot?._id || score?.pilotId || score?.pilot || "");
-  const [pilotId, setPilotId] = useState(presetPilot);
+  // Plusieurs agents possibles (un coaching est créé pour chacun) ; évaluation liée seulement pour un agent unique
+  const [pilotIds, setPilotIds] = useState(presetPilot ? [presetPilot] : []);
+  const pilotId = pilotIds.length === 1 ? pilotIds[0] : "";
   const [scoreId, setScoreId] = useState(score?._id ? String(score._id) : "");
   const [subject, setSubject] = useState(score ? `Évaluation ${score.eps ? `${score.eps} ` : ""}à ${Number(scorePercent(score)).toFixed(1)} %` : "");
   const [notes, setNotes] = useState("");
@@ -42,15 +45,32 @@ export default function CoachingCreateModal({ score = null, pilots = [], onClose
 
   async function submit() {
     setErr("");
-    if (!pilotId && !scoreId) return setErr("Choisissez un agent.");
+    if (!pilotIds.length && !scoreId) return setErr("Choisissez au moins un agent.");
     if (!subject.trim()) return setErr("Renseignez l'objet du coaching.");
-    try {
-      setBusy(true);
-      const { data } = await api.post("/coaching", { pilotId: pilotId || undefined, scoreId: scoreId || undefined, subject: subject.trim(), notes, actionPlan, status, followUpDate: followUpDate || null }, { toast: false });
-      onCreated?.(data);
-    } catch (e) {
-      setErr(e?.response?.data?.message || "Création du coaching impossible.");
-    } finally { setBusy(false); }
+    const base = { subject: subject.trim(), notes, actionPlan, status, followUpDate: followUpDate || null };
+    const targets = pilotIds.length ? pilotIds : [""];
+    setBusy(true);
+    const created = [];
+    const failed = [];
+    for (const pid of targets) {
+      try {
+        const link = targets.length === 1 && scoreId ? scoreId : undefined;
+        const { data } = await api.post("/coaching", { ...base, pilotId: pid || undefined, scoreId: link }, { toast: false });
+        created.push(data);
+      } catch (e) {
+        const name = (pilots || []).find((p) => String(p._id) === pid)?.name || "agent";
+        failed.push(`${name} : ${e?.response?.data?.message || "création impossible"}`);
+      }
+    }
+    setBusy(false);
+    if (failed.length) {
+      // On retire les agents déjà traités pour pouvoir relancer sans doublon
+      const okIds = new Set(created.map((c) => String(c?.pilot?._id || c?.pilot || "")));
+      setPilotIds((prev) => prev.filter((id) => !okIds.has(id)));
+      setErr(`${created.length ? `${created.length} coaching(s) créé(s). ` : ""}Échec — ${failed.join(" ; ")}`);
+      return;
+    }
+    onCreated?.(created.length === 1 ? created[0] : created);
   }
 
   return (
@@ -58,20 +78,18 @@ export default function CoachingCreateModal({ score = null, pilots = [], onClose
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="coaching-create-title" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 580 }}>
         <div id="coaching-create-title" style={{ fontWeight: 800, fontSize: "1.05rem", marginBottom: 16 }}>Nouveau coaching</div>
         <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          <label className="label">Agent *
+          <div className="label">Agent(s) *
             {score ? <input className="input nep__locked" readOnly value={score.pilotName || score.pilot?.name || "Agent"} />
-              : <Select className="input" value={pilotId} onChange={(e) => { setPilotId(e.target.value); setScoreId(""); }}>
-                  <option value="">Choisir un agent…</option>
-                  {pilotOpts.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-                </Select>}
-          </label>
+              : <MultiSelect wrap options={pilotOpts} value={pilotIds} onChange={(v) => { setPilotIds(v); setScoreId(""); }} placeholder="Choisir un ou plusieurs agents…" />}
+            {!score && pilotIds.length > 1 && <span style={{ fontWeight: 500, textTransform: "none", letterSpacing: 0, color: "var(--muted)" }}>Un coaching sera créé pour chacun des {pilotIds.length} agents.</span>}
+          </div>
           <label className="label">Objet du coaching *
             <input className="input" value={subject} maxLength={300} onChange={(e) => setSubject(e.target.value)} placeholder="Ex. : Reformulation du besoin client, découverte…" />
           </label>
           {!score && (
             <label className="label">Évaluation liée (facultatif)
               <Select className="input" value={scoreId} onChange={(e) => setScoreId(e.target.value)} disabled={!pilotId}>
-                <option value="">{!pilotId ? "Choisissez d'abord un agent" : loadingScores ? "Chargement…" : "Aucune évaluation liée"}</option>
+                <option value="">{pilotIds.length > 1 ? "Indisponible pour plusieurs agents" : !pilotId ? "Choisissez d'abord un agent" : loadingScores ? "Chargement…" : "Aucune évaluation liée"}</option>
                 {scoreOptions.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
               </Select>
             </label>
@@ -98,7 +116,7 @@ export default function CoachingCreateModal({ score = null, pilots = [], onClose
         {err && <div role="alert" style={{ marginTop: 10, color: "var(--danger)", fontSize: "0.85rem", fontWeight: 600 }}>{err}</div>}
         <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
           <button className="btn btn--ghost" type="button" onClick={onClose} disabled={busy}>Annuler</button>
-          <button className="btn" type="button" onClick={submit} disabled={busy}>{busy ? "Création…" : "Créer le coaching"}</button>
+          <button className="btn" type="button" onClick={submit} disabled={busy}>{busy ? "Création…" : pilotIds.length > 1 ? `Créer ${pilotIds.length} coachings` : "Créer le coaching"}</button>
         </div>
       </div>
     </div>
