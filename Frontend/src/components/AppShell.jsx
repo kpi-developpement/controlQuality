@@ -244,6 +244,28 @@ export default function AppShell({ user, onLogout, navSections, children }) {
 
   const role = user?.role || "";
 
+  // Rail replié : infobulle (position fixe, jamais coupée par le défilement du menu)
+  const [tip, setTip] = useState(null);
+  const showTip = (e, label) => {
+    if (!collapsed) return;
+    const r = e.currentTarget.getBoundingClientRect();
+    setTip({ label, top: r.top + r.height / 2, left: r.right + 10 });
+  };
+  useEffect(() => { if (!collapsed) setTip(null); }, [collapsed]);
+
+  // Barre supérieure : filet + ombre seulement une fois la page défilée
+  const [scrolled, setScrolled] = useState(false);
+  useEffect(() => {
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => { raf = 0; setScrolled(window.scrollY > 4); });
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (raf) cancelAnimationFrame(raf); };
+  }, []);
+
   useEffect(() => {
     try { localStorage.setItem("kcq:sidebar", collapsed ? "collapsed" : "open"); } catch { /* ignore */ }
   }, [collapsed]);
@@ -335,6 +357,11 @@ export default function AppShell({ user, onLogout, navSections, children }) {
   // Raccourci Ctrl/⌘ + K pour la recherche
   useEffect(() => {
     const onKey = (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        setCollapsed((v) => !v);
+        return;
+      }
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchRef.current?.focus();
@@ -380,8 +407,13 @@ export default function AppShell({ user, onLogout, navSections, children }) {
                     key={it.key}
                     type="button"
                     className={it.active ? "nav__item nav__item--active" : "nav__item"}
-                    onClick={it.onClick}
-                    title={it.label}
+                    onClick={() => { setTip(null); it.onClick?.(); }}
+                    title={collapsed ? undefined : it.label}
+                    aria-label={it.label}
+                    onMouseEnter={(e) => showTip(e, it.label)}
+                    onMouseLeave={() => setTip(null)}
+                    onFocus={(e) => showTip(e, it.label)}
+                    onBlur={() => setTip(null)}
                     aria-current={it.active ? "page" : undefined}
                   >
                     <span className="nav__icon">{it.icon}</span>
@@ -409,8 +441,8 @@ export default function AppShell({ user, onLogout, navSections, children }) {
       </aside>
 
       <div className="main">
-        <header className="topbar">
-          <button className="iconbtn" onClick={() => setCollapsed((v) => !v)} title={collapsed ? "Déplier le menu" : "Replier le menu"} aria-label="Menu"><FiMenu /></button>
+        <header className={scrolled ? "topbar is-scrolled" : "topbar"}>
+          <button className="iconbtn" onClick={() => setCollapsed((v) => !v)} title={collapsed ? "Déplier le menu (Ctrl+B)" : "Replier le menu (Ctrl+B)"} aria-label="Menu"><FiMenu /></button>
           {activeEntry && (
             <div className="topbar__crumbs">
               <span className="topbar__section">{activeEntry.section}</span>
@@ -482,6 +514,7 @@ export default function AppShell({ user, onLogout, navSections, children }) {
         <main ref={contentRef} className="content">{children}</main>
       </div>
 
+      {tip && <div className="rail-tip" role="tooltip" style={{ top: tip.top, left: tip.left }}>{tip.label}</div>}
       <ProfileModal open={profileOpen} onClose={() => setProfileOpen(false)} />
       {user?.role !== "pilote" && <AIChatWidget />}
     </div>

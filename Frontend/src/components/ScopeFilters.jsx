@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import api from "../api";
 import MultiSelect from "./MultiSelect.jsx";
+import { projectsWithCellProjects } from "../utils/affectation.js";
 import PeriodFilter from "./PeriodFilter.jsx";
 import { EVALUATOR_ROLE_OPTIONS, initialScopeFilters } from "../utils/scopeFilters.js";
 
@@ -58,9 +59,9 @@ export default function ScopeFilters({ value, onChange, hide = [], children }) {
   }
 
   const contractOpts = useMemo(() => refs.contracts.map((c) => ({ value: c.name, label: c.name })), [refs.contracts]);
-  const projectOpts = useMemo(() => refs.projects
+  const projectOpts = useMemo(() => projectsWithCellProjects(refs.projects, refs.cells)
     .filter((p) => !v.contract?.length || !p.contract || inNames(v.contract, p.contract))
-    .map((p) => ({ value: p.name, label: p.name })), [refs.projects, v.contract]);
+    .map((p) => ({ value: p.name, label: p.name })), [refs.projects, refs.cells, v.contract]);
   const cellOpts = refs.cells.filter((c) => cellOk(c.name, v)).map((c) => ({ value: c.name, label: c.name }));
   const pilotOpts = refs.pilots.filter((p) => pilotOk(p, v))
     .map((p) => ({ value: String(p._id), label: `${p.name}${p.cell ? ` — ${p.cell}` : ""}` }));

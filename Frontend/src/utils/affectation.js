@@ -28,3 +28,20 @@ export function affectationPayload(role, v) {
   };
 }
 
+
+/**
+ * Projets du référentiel + projets cités uniquement par des cellules (ex. « INEO » sans fiche projet) :
+ * sans cela, un projet qui regroupe des cellules n'apparaîtrait pas dans les listes.
+ */
+export function projectsWithCellProjects(projects = [], cells = []) {
+  const key = (x) => String(x || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, "").toLowerCase();
+  const out = [...(projects || [])];
+  const seen = new Set(out.map((p) => key(p.name)));
+  for (const c of cells || []) {
+    const name = String(c?.project || "").trim();
+    if (!name || seen.has(key(name)) || c.active === false) continue;
+    seen.add(key(name));
+    out.push({ name, contract: c.contract || "", active: true, derived: true });
+  }
+  return out.sort((a, b) => String(a.name).localeCompare(String(b.name), "fr"));
+}

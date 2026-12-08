@@ -1,7 +1,7 @@
 import React, { useMemo } from "react";
 import MultiSelect from "../../components/MultiSelect.jsx";
 import Select from "../../ui/Select.jsx";
-import { EMPTY_AFFECTATION, HAS_REFERENT, HAS_SUPERVISEUR, HAS_CDP } from "../../utils/affectation.js";
+import { EMPTY_AFFECTATION, HAS_REFERENT, HAS_SUPERVISEUR, HAS_CDP, projectsWithCellProjects } from "../../utils/affectation.js";
 
 /**
  * Affectation d'un utilisateur (besoins V3) : Contrat > Projet > Cellule, en cascade,
@@ -21,10 +21,11 @@ export default function AffectationFields({ role, value, onChange, contracts = [
   const selCells = list(v.cell, v.extraCells);
 
   const contractOpts = useMemo(() => contracts.filter((c) => c.active !== false || selContracts.includes(c.name)).map((c) => ({ value: c.name, label: c.name })), [contracts, selContracts]);
-  const projectOpts = useMemo(() => projects
+  const allProjects = useMemo(() => projectsWithCellProjects(projects, cells), [projects, cells]);
+  const projectOpts = useMemo(() => allProjects
     .filter((p) => p.active !== false || selProjects.includes(p.name))
     .filter((p) => !selContracts.length || !p.contract || selContracts.some((c) => norm(c) === norm(p.contract)))
-    .map((p) => ({ value: p.name, label: p.contract ? `${p.name} · ${p.contract}` : p.name })), [projects, selContracts, selProjects]);
+    .map((p) => ({ value: p.name, label: p.contract ? `${p.name} · ${p.contract}` : p.name })), [allProjects, selContracts, selProjects]);
   const cellOpts = useMemo(() => cells
     .filter((c) => {
       if (selCells.includes(c.name)) return true;

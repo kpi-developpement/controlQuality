@@ -211,34 +211,13 @@ export default function NotificationsBell() {
     <div ref={boxRef} style={{ position: "relative", display: "inline-block" }}>
       <button
         type="button"
-        className="iconbtn"
+        className="iconbtn notif-btn"
         onClick={() => setOpen((v) => !v)}
         style={{ position: "relative" }}
-        title="Notifications" >
+        title="Notifications"
+        aria-label={unreadCount > 0 ? `Notifications (${unreadCount} non lues)` : "Notifications"}>
         <FiBell />
-        {unreadCount > 0 && (
-          <span
-            style={{
-              position: "absolute",
-              top: -6,
-              right: -6,
-              minWidth: 18,
-              height: 18,
-              padding: "0 5px",
-              borderRadius: 999,
-              background: "#ef4444",
-              color: "var(--text)",
-              display: "inline-flex",
-              alignItems: "center",
-              justifyContent: "center",
-              fontSize: 11,
-              fontWeight: 900,
-              lineHeight: 1,
-              border: "2px solid var(--panel)",
-            }} >
-            {unreadCount > 99 ? "99+" : unreadCount}
-          </span>
-        )}
+        {unreadCount > 0 && <span key={unreadCount} className="notif-badge" aria-hidden="true">{unreadCount > 99 ? "99+" : unreadCount}</span>}
       </button>
 
       {open && (
