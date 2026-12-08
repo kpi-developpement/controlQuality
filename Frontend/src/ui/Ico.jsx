@@ -7,6 +7,7 @@ import {
   FiCalendar, FiZap, FiSlash, FiThumbsUp, FiXCircle, FiFile, FiGlobe, FiDatabase, FiWifi, FiMapPin, FiKey,
   FiArrowUpRight, FiArrowDownRight, FiPauseCircle, FiFolder, FiCommand, FiGrid, FiAlertCircle, FiInbox,
   FiExternalLink, FiEye, FiEyeOff, FiCopy, FiShuffle, FiChevronRight, FiChevronLeft,
+  FiColumns, FiFilter, FiSearch, FiPercent, FiStar, FiMaximize2, FiMinimize2, FiCheckSquare, FiChevronUp, FiChevronDown,
 } from "react-icons/fi";
 
 /** Icônes de l'interface (remplacent les emojis). Taille = 1em, hérite de la couleur du texte. */
@@ -22,6 +23,8 @@ const MAP = {
   up: FiArrowUpRight, down: FiArrowDownRight, pause: FiPauseCircle, folder: FiFolder, command: FiCommand, grid: FiGrid,
   alarm: FiAlertCircle, inbox: FiInbox,
   external: FiExternalLink, eye: FiEye, eyeOff: FiEyeOff, copy: FiCopy, shuffle: FiShuffle, chevR: FiChevronRight, chevL: FiChevronLeft,
+  columns: FiColumns, filter: FiFilter, search: FiSearch, percent: FiPercent, star: FiStar, expand: FiMaximize2, compress: FiMinimize2,
+  checkSquare: FiCheckSquare, chevU: FiChevronUp, chevD: FiChevronDown,
 };
 
 export default function Ico({ n, size, className = "", style, title }) {

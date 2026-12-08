@@ -16,8 +16,16 @@ import { isContestOpen, CONTESTABLE_EVALUATORS } from "../../utils/businessDays.
 import { localDate } from "../../utils/period.mjs";
 import { toast } from "../../toast/toastBus.js";
 import usePersistentState from "../../hooks/usePersistentState.js";
+import StatStrip from "../../components/grid/StatStrip.jsx";
+import FilterChips from "../../components/grid/FilterChips.jsx";
+import ColumnPicker from "../../components/grid/ColumnPicker.jsx";
+import BulkBar from "../../components/grid/BulkBar.jsx";
+import SkeletonRows from "../../components/grid/SkeletonRows.jsx";
+import CopyText from "../../components/grid/CopyText.jsx";
+import { Person } from "../../components/grid/Avatar.jsx";
+import { EVALUATOR_ROLE_OPTIONS } from "../../utils/scopeFilters.js";
 import {
-  evalWorkbook, fmtDate, scorePercent, scoreBadgeClass, primeMonthText, ROLE_LABELS,
+  evalWorkbook, fmtDate, scorePercent, primeMonthText, ROLE_LABELS,
   coachingState, coachingLabel, coachingBadgeClass, PRODUCTION_TYPES_CSV,
 } from "../../utils/evalMeta.js";
 
@@ -114,10 +122,10 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
-  async function onExport() {
+  async function onExport(selection) {
     try {
       toast.info("Export en cours…", { durationMs: 1800 });
-      const all = await fetchAllPaged(async ({ page: p, limit: l }) => {
+      const all = Array.isArray(selection) ? selection : await fetchAllPaged(async ({ page: p, limit: l }) => {
         const r = await api.get(endpoint, { params: { ...params, page: p, limit: l } });
         return { items: r.data?.items || [], total: r.data?.total || 0 };
       }, { pageSize: 200 });
@@ -199,90 +207,273 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
     } catch (e) { setContestErr(e?.response?.data?.message || "Contestation impossible."); }
   }
 
+  /* ---------- Bandeau KPI (ensemble filtré, pas seulement la page) ---------- */
+  const [summary, setSummary] = useState(null);
+  const [sumLoading, setSumLoading] = useState(true);
+  useEffect(() => {
+    let m = true;
+    setSumLoading(true);
+    const t = setTimeout(() => {
+      api.get(endpoint, { params: { ...params, page: 1, limit: 10, summary: 1 } })
+        .then((r) => { if (m) setSummary(r.data?.summary || null); })
+        .catch(() => { if (m) setSummary(null); })
+        .finally(() => m && setSumLoading(false));
+    }, 250);
+    return () => { m = false; clearTimeout(t); };
+  }, [endpoint, params, tick]);
+  const stats = useMemo(() => {
+    const sm = summary || {};
+    const avg = typeof sm.avgScore === "number" ? sm.avgScore : null;
+    return [
+      { key: "total", label: `Total ${noun.toLowerCase()}`, value: sm.total ?? total ?? 0, icon: "clipboard", tone: "primary",
+        hint: sm.total ? `${sm.signed || 0} signée(s) ou validée(s) · ${sm.signRate || 0} %` : "Aucune donnée sur la période", bar: sm.signRate || 0 },
+      { key: "avg", label: "Score moyen", value: avg === null ? "—" : `${avg.toFixed(1)} %`, icon: "target",
+        tone: avg === null ? "neutral" : avg >= 80 ? "success" : avg >= 50 ? "warning" : "danger",
+        pill: avg === null ? null : avg >= 80 ? "Conforme" : avg >= 50 ? "À surveiller" : "Critique",
+        pillTone: avg === null ? "neutral" : avg >= 80 ? "success" : avg >= 50 ? "warning" : "danger",
+        dist: Array.isArray(sm.buckets) ? sm.buckets : undefined },
+      { key: "contest", label: "Taux de contestation", value: `${(sm.contestRate || 0).toFixed(1)} %`, icon: "alert",
+        tone: (sm.contestRate || 0) > 10 ? "warning" : "neutral", hint: `${sm.contested || 0} contestée(s)`, bar: sm.contestRate || 0 },
+      { key: "prime", label: "Éligibles prime", value: sm.prime || 0, icon: "award", tone: "neutral",
+        hint: sm.total ? `${Math.round(((sm.prime || 0) / sm.total) * 100)} % des ${noun.toLowerCase()}` : "—",
+        bar: sm.total ? ((sm.prime || 0) / sm.total) * 100 : 0 },
+    ];
+  }, [summary, total, noun]);
+
+  /* ---------- Barre d'outils : vues rapides, recherche, filtres repliables ---------- */
+  const [showFilters, setShowFilters] = usePersistentState(`${fk}:showFilters`, false);
+  const [density, setDensity] = usePersistentState("grid:density", "normal");
+  const [hiddenCols, setHiddenCols] = usePersistentState(`${fk}:cols`, []);
+  const quick = contestedOnly ? "contested" : pickingPrime === "yes" ? "prime" : "all";
+  const setQuick = (v) => {
+    setContestedOnly(v === "contested");
+    setPickingPrime(v === "prime" ? "yes" : "");
+  };
+  const pilotName = (id) => pilots.find((p) => String(p._id) === String(id))?.name || "Agent";
+  const roleName = (r) => EVALUATOR_ROLE_OPTIONS.find((o) => o.value === r)?.label || r;
+  const monthName = (m) => primeMonthOptions().find((o) => o.value === m)?.label || m;
+  const chips = useMemo(() => {
+    const out = [];
+    const arr = (k, label, fmt = (x) => x) => (filters[k] || []).forEach((v) => out.push({
+      key: `${k}:${v}`, label, value: fmt(v), onRemove: () => setFilters((f) => ({ ...f, [k]: (f[k] || []).filter((x) => x !== v) })),
+    }));
+    arr("contract", "Contrat"); arr("project", "Projet"); arr("cell", "Cellule");
+    arr("pilotId", "Agent", pilotName); arr("evaluatorRole", "Évaluateur", roleName);
+    primeSel.forEach((m) => out.push({ key: `prime:${m}`, label: "Mois de prime", value: monthName(m), onRemove: () => setPrimeSel((x) => x.filter((y) => y !== m)) }));
+    if (pickingPrime) out.push({ key: "picking", label: "Picking prime", value: pickingPrime === "yes" ? "Oui" : "Non", onRemove: () => setPickingPrime("") });
+    if (contestedOnly) out.push({ key: "contested", label: "Statut", value: "Contestées", onRemove: () => setContestedOnly(false) });
+    if (closureQ.trim()) out.push({ key: "closure", label: "Code de clôture", value: closureQ.trim(), onRemove: () => setClosureQ("") });
+    return out;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filters, primeSel, pickingPrime, contestedOnly, closureQ, pilots]);
+  const advancedCount = ["contract", "project", "cell", "pilotId", "evaluatorRole"].reduce((n, k) => n + ((filters[k] || []).length ? 1 : 0), 0) + (primeSel.length ? 1 : 0);
+  function resetAll() {
+    setFilters((f) => ({ ...initialScopeFilters(f.period) }));
+    setPrimeSel([]); setPickingPrime(""); setContestedOnly(false); setClosureQ("");
+  }
+  const periodText = useMemo(() => {
+    const r = scopeParams(filters);
+    const a = r.dateFrom || r.startDate; const b = r.dateTo || r.endDate;
+    if (!a && !b) return "Toutes les dates";
+    const f = (d) => new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" });
+    return `${a ? f(a) : "…"} → ${b ? f(b) : "…"}`;
+  }, [filters]);
+
+  /* ---------- Colonnes ---------- */
+  const COLS = [
+    { key: "date", label: "Date" },
+    { key: "agent", label: "Agent", locked: true },
+    { key: "perimetre", label: "Périmètre" },
+    { key: "evaluateur", label: "Évaluateur" },
+    { key: "dossier", label: "Dossier évalué" },
+    { key: "cloture", label: "Code clôture" },
+    { key: "prime", label: "Prime" },
+    { key: "score", label: "Score", locked: true },
+    { key: "statut", label: "Statut" },
+    { key: "actions", label: "Actions", locked: true },
+  ];
+  const visible = COLS.filter((c) => c.locked || !hiddenCols.includes(c.key));
+  const show = (k) => visible.some((c) => c.key === k);
+
+  /* ---------- Sélection & actions groupées ---------- */
+  const [selected, setSelected] = useState(() => new Map());
+  useEffect(() => { setSelected(new Map()); }, [params, page]);
+  const toggleRow = (s) => setSelected((prev) => { const n = new Map(prev); const k = String(s._id); if (n.has(k)) n.delete(k); else n.set(k, s); return n; });
+  const allOnPage = items.length > 0 && items.every((s) => selected.has(String(s._id)));
+  const toggleAll = () => setSelected((prev) => {
+    const n = new Map(prev);
+    if (allOnPage) items.forEach((s) => n.delete(String(s._id)));
+    else items.forEach((s) => n.set(String(s._id), s));
+    return n;
+  });
+  const [bulkDelete, setBulkDelete] = useState(false);
+  async function confirmBulkDelete() {
+    const list = [...selected.values()];
+    setDeleting(true);
+    let ok = 0;
+    for (const s of list) {
+      try { await api.delete(`/admin/evaluations/${s._id}`, { toast: false }); ok += 1; } catch { /* comptée en échec */ }
+    }
+    setDeleting(false); setBulkDelete(false); setSelected(new Map()); setTick((x) => x + 1);
+    if (ok === list.length) toast.success(`${ok} évaluation(s) supprimée(s).`);
+    else toast.error(`${ok} supprimée(s), ${list.length - ok} en échec.`);
+  }
+
+  /* ---------- Panneau latéral : navigation clavier ---------- */
+  useEffect(() => {
+    if (!viewing) return undefined;
+    const onKey = (e) => {
+      const tag = (e.target?.tagName || "").toLowerCase();
+      if (["input", "textarea", "select"].includes(tag)) return;
+      if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+      const i = items.findIndex((x) => String(x._id) === String(viewing._id));
+      const next = items[i + (e.key === "ArrowDown" ? 1 : -1)];
+      if (next) { e.preventDefault(); setViewing(next); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [viewing, items]);
+
+  const stop = (e) => e.stopPropagation();
+  const [gridScrolled, setGridScrolled] = useState(false);
+  const colCount = visible.length + 1;
+
   const body = (
     <>
-      <ScopeFilters value={filters} onChange={setFilters}>
-        <div><div className="label">Mois de prime</div><MultiSelect options={primeMonthOptions()} value={primeSel} onChange={setPrimeSel} placeholder="Tous les mois" /></div>
-        <div><div className="label">Picking prime</div>
-          <Select className="input" value={pickingPrime} onChange={(e) => setPickingPrime(e.target.value)}>
-            <option value="">Tous</option><option value="yes">Oui</option><option value="no">Non</option>
-          </Select>
-        </div>
-        <div><div className="label">Code de clôture</div><input className="input" value={closureQ} onChange={(e) => setClosureQ(e.target.value)} placeholder="Rechercher un code…" /></div>
-        <div><div className="label">Contestées</div>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: 8, minHeight: 38 }}>
-            <input type="checkbox" checked={contestedOnly} onChange={(e) => setContestedOnly(e.target.checked)} style={{ width: 16, height: 16, accentColor: "var(--primary)" }} />
-            <span style={{ fontWeight: 600, fontSize: "0.875rem" }}>Uniquement contestées</span>
-          </label>
-        </div>
-      </ScopeFilters>
+      <StatStrip items={stats} loading={sumLoading} />
 
-      {err && <div className="card" role="alert" style={{ padding: 12, color: "var(--danger)", background: "var(--danger-bg)", marginBottom: 12 }}>{err}</div>}
+      <div className="g-toolbar">
+        <div className="g-seg" role="tablist" aria-label="Vues rapides">
+          {[["all", "Toutes"], ["contested", "Contestées"], ["prime", "Picking prime"]].map(([k, l]) => (
+            <button key={k} type="button" role="tab" aria-selected={quick === k} className={quick === k ? "g-seg__btn is-on" : "g-seg__btn"} onClick={() => setQuick(k)}>{l}</button>
+          ))}
+        </div>
+        <label className="g-search">
+          <Ico n="search" />
+          <input value={closureQ} onChange={(e) => setClosureQ(e.target.value)} placeholder="Code de clôture…" aria-label="Rechercher un code de clôture" />
+        </label>
+        <button type="button" className={showFilters ? "g-tbtn is-on" : "g-tbtn"} onClick={() => setShowFilters((v) => !v)} aria-expanded={showFilters}>
+          <Ico n="filter" /> Filtres{advancedCount ? <span className="g-tbtn__n">{advancedCount}</span> : null}
+        </button>
+        <button type="button" className="g-tbtn g-tbtn--period" onClick={() => setShowFilters(true)} title="Modifier la période"><Ico n="calendar" /> {periodText}</button>
+        <span className="g-toolbar__grow" />
+        <div className="g-seg g-seg--icons" role="group" aria-label="Densité">
+          <button type="button" className={density === "compact" ? "g-seg__btn is-on" : "g-seg__btn"} onClick={() => setDensity("compact")} title="Affichage compact" aria-label="Affichage compact"><Ico n="compress" /></button>
+          <button type="button" className={density !== "compact" ? "g-seg__btn is-on" : "g-seg__btn"} onClick={() => setDensity("normal")} title="Affichage normal" aria-label="Affichage normal"><Ico n="expand" /></button>
+        </div>
+        <ColumnPicker cols={COLS} hidden={hiddenCols} onChange={setHiddenCols} />
+      </div>
 
-      <div className="card" style={{ padding: 0 }}>
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, padding: "12px 16px", borderBottom: "1px solid var(--border)", flexWrap: "wrap" }}>
-          <div style={{ fontWeight: 700, fontSize: "0.9rem" }}>{noun} {loading ? "" : `(${total})`}</div>
-          <div style={{ display: "flex", gap: 8 }}>
-            <button className="btn btn--ghost btn--sm" type="button" onClick={() => setTick((x) => x + 1)} disabled={loading}>Actualiser</button>
-            <button className="btn btn--ghost btn--sm" type="button" onClick={onExport} disabled={loading || !total}>Exporter Excel</button>
-            {canCreate && (
-              <button className="btn btn--sm" type="button" onClick={openNew}><Ico n="plus" /> {isCalib ? "Nouveau calibrage" : "Nouvelle évaluation"}</button>
-            )}
-          </div>
-        </div>
-        <div style={{ overflowX: "auto" }}>
-          <table className="data-table">
-            <thead>
-              <tr>
-                <th>Date</th><th>Agent</th><th>Contrat</th><th>Projet</th><th>Cellule</th><th>Évaluateur</th><th>Dossier évalué</th><th>Code de clôture</th>
-                <th>Prime</th><th>Mois prime</th><th>Score</th><th>Coaching</th><th>Signature</th><th>Contestée</th><th>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.map((s) => {
-                const pct = Number(scorePercent(s) || 0);
-                const cs = coachingState(s);
-                return (
-                  <tr key={String(s._id)}>
-                    <td style={{ whiteSpace: "nowrap" }}>{fmtDate(s.createdAt)}</td>
-                    <td style={{ fontWeight: 600 }}>{s.pilotName || s.pilot?.name || "—"}</td>
-                    <td>{s.pilot?.contract || s.contractAtEvaluation || "—"}</td>
-                    <td>{s.pilot?.project || s.projectAtEvaluation || "—"}</td>
-                    <td><span className="badge badge--muted">{s.pilotCell || s.pilot?.cell || s.cellAtEvaluation || "—"}</span></td>
-                    <td>{s.evaluatorName || s.evaluator?.name || "—"}<div style={{ color: "var(--muted)", fontSize: "0.72rem" }}>{ROLE_LABELS[s.evaluatorRole || s.evaluator?.role] || ""}</div></td>
-                    <td style={{ fontFamily: "monospace", fontSize: "0.8rem", maxWidth: 160, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={s.eps || ""}>{s.eps || "—"}</td>
-                    <td style={{ fontSize: "0.8rem", maxWidth: 140, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={s.closureCode || ""}>{s.closureCode || "—"}</td>
-                    <td>{s.pickingPrime ? <span className="badge badge--primary">Oui</span> : <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>Non</span>}</td>
-                    <td style={{ fontSize: "0.8rem", whiteSpace: "nowrap" }}>{primeMonthText(s.primeMonth) || "—"}</td>
-                    <td><span className={scoreBadgeClass(pct)}>{pct.toFixed(1)} %</span></td>
-                    <td>{cs ? <span className={coachingBadgeClass(cs)}>{coachingLabel(s)}</span> : <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>—</span>}</td>
-                    <td>{s.validatedBySystem ? <span className="badge badge--primary" title="Validée automatiquement après 7 jours ouvrés">Validée (système)</span> : s.pilotValidated ? <span className="badge badge--success">Signée</span> : <span className="badge badge--muted">En attente</span>}</td>
-                    <td>{s.contested ? <span className="badge badge--warning">Contestée</span> : <span style={{ color: "var(--muted)", fontSize: "0.8rem" }}>Non</span>}</td>
-                    <td>
-                      <div className="row-actions">
-                        <button className="btn btn--ghost btn--sm" type="button" onClick={() => setViewing(s)}>{isAdmin ? "Éditer" : "Voir"}</button>
-                        {canModify(s) && <button className="btn btn--sm" type="button" onClick={() => openEdit(s)}>{isCq && s.contested ? "Réévaluer" : "Modifier"}</button>}
-                        {canContest(s) && <button className="btn btn--ghost btn--sm" type="button" onClick={() => { setContest(s); setContestComment(""); setContestErr(""); }}>Contester</button>}
-                        {canCoach(s) && <button className="btn btn--ghost btn--sm" type="button" onClick={() => setCoachingFor(s)}>Créer le coaching</button>}
-                        {isAdmin && <button className="btn-danger btn--sm" type="button" onClick={() => setToDelete(s)}>Supprimer</button>}
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-              {!loading && items.length === 0 && <tr><td colSpan={15} className="empty-state"><div className="empty-state__text">{isCalib ? "Aucun calibrage pour ces filtres." : "Aucune évaluation pour ces filtres."}</div></td></tr>}
-              {loading && <tr><td colSpan={15} style={{ color: "var(--muted)", padding: 16 }}>Chargement…</td></tr>}
-            </tbody>
-          </table>
-        </div>
-        <div className="pagination" style={{ padding: "12px 16px" }}>
-          <button className="btn btn--ghost btn--sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}>Précédent</button>
-          <div className="pagination__info">Page {page} / {totalPages}</div>
-          <button className="btn btn--ghost btn--sm" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Suivant</button>
+      <div className={showFilters ? "g-filters is-open" : "g-filters"} aria-hidden={!showFilters}>
+        <div className="g-filters__inner">
+          <ScopeFilters value={filters} onChange={setFilters}>
+            <div><div className="label">Mois de prime</div><MultiSelect options={primeMonthOptions()} value={primeSel} onChange={setPrimeSel} placeholder="Tous les mois" /></div>
+            <div><div className="label">Picking prime</div>
+              <Select className="input" value={pickingPrime} onChange={(e) => setPickingPrime(e.target.value)}>
+                <option value="">Tous</option><option value="yes">Oui</option><option value="no">Non</option>
+              </Select>
+            </div>
+          </ScopeFilters>
         </div>
       </div>
 
-      {viewing && <EditScoreModal key={viewing._id} score={viewing} readOnly={!isAdmin} isSaving={saving} onClose={() => setViewing(null)} onSave={saveNotation}
+      <FilterChips chips={chips} onReset={resetAll} />
+
+      {err && <div className="card" role="alert" style={{ padding: 12, color: "var(--danger)", background: "var(--danger-bg)" }}>{err}</div>}
+
+      <div className={`card g-table density-${density}`} style={{ padding: 0 }}>
+        <div className="g-table__head">
+          <div className="g-table__title">{noun} <span className="g-count">{loading ? "…" : total}</span></div>
+          <div style={{ display: "flex", gap: 8 }}>
+            <button className="btn btn--ghost btn--sm" type="button" onClick={() => setTick((x) => x + 1)} disabled={loading}><Ico n="refresh" /> Actualiser</button>
+            <button className="btn btn--ghost btn--sm" type="button" onClick={() => onExport()} disabled={loading || !total}><Ico n="download" /> Exporter Excel</button>
+            {canCreate && (
+              <button className="btn btn--sm g-plus" type="button" onClick={openNew}><Ico n="plus" /> {isCalib ? "Nouveau calibrage" : "Nouvelle évaluation"}</button>
+            )}
+          </div>
+        </div>
+        <div className={gridScrolled ? "g-scroll is-scrolled" : "g-scroll"} onScroll={(e) => { const v = e.currentTarget.scrollTop > 2; if (v !== gridScrolled) setGridScrolled(v); }}>
+          <table className="data-table g-grid">
+            <thead>
+              <tr>
+                <th className="g-check"><input type="checkbox" checked={allOnPage} onChange={toggleAll} aria-label="Tout sélectionner sur la page" /></th>
+                {visible.map((c) => <th key={c.key} className={c.key === "actions" ? "g-actions-h" : c.key === "score" ? "g-score-h" : undefined}>{c.label}</th>)}
+              </tr>
+            </thead>
+            <tbody key={`${page}-${tick}`}>
+              {loading && <SkeletonRows rows={8} cols={colCount} />}
+              {!loading && items.map((s, i) => {
+                const pct = Number(scorePercent(s) || 0);
+                const cs = coachingState(s);
+                const id = String(s._id);
+                const isSel = selected.has(id);
+                const agent = s.pilotName || s.pilot?.name || "—";
+                const cell = s.pilotCell || s.pilot?.cell || s.cellAtEvaluation || "";
+                const contract = s.pilot?.contract || s.contractAtEvaluation || "";
+                const project = s.pilot?.project || s.projectAtEvaluation || "";
+                const tone = pct >= 80 ? "ok" : pct >= 50 ? "warn" : "bad";
+                return (
+                  <tr key={id} className={`g-row${isSel ? " is-selected" : ""}${viewing && String(viewing._id) === id ? " is-peek" : ""}`} style={{ "--i": Math.min(i, 14) }}
+                    onClick={() => setViewing(s)} tabIndex={0} onKeyDown={(e) => { if (e.key === "Enter") setViewing(s); }}>
+                    <td className="g-check" onClick={stop}><input type="checkbox" checked={isSel} onChange={() => toggleRow(s)} aria-label={`Sélectionner ${agent}`} /></td>
+                    {show("date") && <td className="g-nowrap g-num">{fmtDate(s.createdAt)}</td>}
+                    {show("agent") && <td><Person name={agent} sub={cell} preview={<><b>{agent}</b><span>{[contract, project, cell].filter(Boolean).join(" · ") || "Sans affectation"}</span></>} /></td>}
+                    {show("perimetre") && <td><div className="g-stack"><span>{contract || "—"}{project && project !== contract ? <> · {project}</> : null}</span>{cell ? <span className="badge badge--muted">{cell}</span> : null}</div></td>}
+                    {show("evaluateur") && <td><Person name={s.evaluatorName || s.evaluator?.name || "—"} sub={ROLE_LABELS[s.evaluatorRole || s.evaluator?.role] || ""} /></td>}
+                    {show("dossier") && <td><CopyText value={s.eps} /></td>}
+                    {show("cloture") && <td className="g-ellip" title={s.closureCode || ""}>{s.closureCode || <span className="g-muted">—</span>}</td>}
+                    {show("prime") && <td>{s.pickingPrime ? <span className="badge badge--primary" title={`Picking prime · ${primeMonthText(s.primeMonth) || ""}`}><Ico n="award" /> {s.primeMonth ? monthName(s.primeMonth) : "Oui"}</span> : <span className="g-muted" title={primeMonthText(s.primeMonth) || ""}>{s.primeMonth ? monthName(s.primeMonth) : "—"}</span>}</td>}
+                    {show("score") && <td><div className={`g-score g-score--${tone}`}><span className="g-score__v">{pct.toFixed(1)} %</span><span className="g-score__bar"><span style={{ width: `${Math.max(2, Math.min(100, pct))}%` }} /></span></div></td>}
+                    {show("statut") && (
+                      <td><div className="g-badges">
+                        {s.validatedBySystem ? <span className="badge badge--primary" title="Validée automatiquement après 7 jours ouvrés">Validée (système)</span> : s.pilotValidated ? <span className="badge badge--success">Signée</span> : <span className="badge badge--muted">En attente</span>}
+                        {s.contested ? <span className="badge badge--warning">Contestée</span> : null}
+                        {cs ? <span className={coachingBadgeClass(cs)}>{coachingLabel(s)}</span> : null}
+                      </div></td>
+                    )}
+                    {show("actions") && (
+                      <td className="g-actions" onClick={stop}>
+                        <div className="row-actions g-iconacts">
+                          <button className="g-iact" type="button" onClick={() => setViewing(s)} title={isAdmin ? "Éditer la notation" : "Voir le détail"} aria-label={isAdmin ? "Éditer la notation" : "Voir le détail"}><Ico n={isAdmin ? "pencil" : "eye"} /></button>
+                          {canModify(s) && <button className="g-iact g-iact--primary" type="button" onClick={() => openEdit(s)} title={isCq && s.contested ? "Réévaluer" : "Modifier"} aria-label={isCq && s.contested ? "Réévaluer" : "Modifier"}><Ico n="edit" /></button>}
+                          {canContest(s) && <button className="g-iact" type="button" onClick={() => { setContest(s); setContestComment(""); setContestErr(""); }} title="Contester" aria-label="Contester"><Ico n="alert" /></button>}
+                          {canCoach(s) && <button className="g-iact" type="button" onClick={() => setCoachingFor(s)} title="Créer le coaching" aria-label="Créer le coaching"><Ico n="headphones" /></button>}
+                          {isAdmin && <button className="g-iact g-iact--danger" type="button" onClick={() => setToDelete(s)} title="Supprimer" aria-label="Supprimer"><Ico n="trash" /></button>}
+                        </div>
+                      </td>
+                    )}
+                  </tr>
+                );
+              })}
+              {!loading && items.length === 0 && (
+                <tr><td colSpan={colCount}>
+                  <div className="g-empty">
+                    <span className="g-empty__icon"><Ico n="inbox" /></span>
+                    <div className="g-empty__title">{isCalib ? "Aucun calibrage pour ces filtres" : "Aucune évaluation pour ces filtres"}</div>
+                    <div className="g-empty__text">Élargissez la période ou retirez un filtre.</div>
+                    {(chips.length > 0 || advancedCount > 0) && <button type="button" className="btn btn--ghost btn--sm" onClick={resetAll}>Réinitialiser les filtres</button>}
+                  </div>
+                </td></tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="pagination g-pager">
+          <button className="btn btn--ghost btn--sm" disabled={page <= 1} onClick={() => setPage((p) => Math.max(1, p - 1))}><Ico n="chevL" /> Précédent</button>
+          <div className="pagination__info">Page {page} / {totalPages} · {total} résultat{total > 1 ? "s" : ""}</div>
+          <button className="btn btn--ghost btn--sm" disabled={page >= totalPages} onClick={() => setPage((p) => Math.min(totalPages, p + 1))}>Suivant <Ico n="chevR" /></button>
+        </div>
+      </div>
+
+      <BulkBar count={selected.size} onClear={() => setSelected(new Map())} actions={[
+        { key: "export", label: "Exporter la sélection", icon: "download", onClick: () => onExport([...selected.values()]) },
+        ...(isAdmin ? [{ key: "delete", label: "Supprimer", icon: "trash", danger: true, onClick: () => setBulkDelete(true) }] : []),
+      ]} />
+      <ConfirmDialog open={bulkDelete} danger title={`Supprimer ${selected.size} évaluation(s) ?`} busy={deleting}
+        message={<>Les <b>{selected.size}</b> évaluations sélectionnées seront supprimées définitivement de la base de données.</>}
+        confirmLabel="Supprimer définitivement" onConfirm={confirmBulkDelete} onCancel={() => setBulkDelete(false)} />
+
+      {viewing && <EditScoreModal drawer score={viewing} readOnly={!isAdmin} isSaving={saving} onClose={() => setViewing(null)} onSave={saveNotation}
         onOpen={canModify(viewing) ? () => { setViewing(null); openEdit(viewing); } : undefined} />}
 
       <ConfirmDialog open={!!toDelete} danger title="Supprimer l'évaluation ?" busy={deleting}

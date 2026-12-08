@@ -148,6 +148,38 @@ function processEpsList(raw) {
 // Coaching obligatoire sous ce seuil (liste des besoins : évaluations < 70 %)
 const COACHING_REQUIRED_BELOW = 70;
 /** Ajoute l'état du coaching lié à chaque évaluation (tag « en cours » / « finalisé » / « requis »). */
+/**
+ * Résumé des évaluations filtrées (cartes KPI du tableau) : ?summary=1.
+ * Calculé sur l'ensemble filtré (pas seulement la page), plafonné à 20 000 lignes.
+ */
+async function buildListSummary(q) {
+  const rows = await Score.find(q).select("items gridId contested pickingPrime pilotValidated validatedBySystem evaluationType").limit(20000).lean();
+  const gridIds = [...new Set(rows.map((r) => (r.gridId ? String(r.gridId) : "")).filter(Boolean))];
+  const grids = gridIds.length ? await Grid.find({ _id: { $in: gridIds } }).lean() : [];
+  const byId = new Map(grids.map((g) => [String(g._id), g]));
+  let sum = 0, n = 0, contested = 0, prime = 0, signed = 0, below = 0;
+  const buckets = [0, 0, 0];
+  for (const r of rows) {
+    const pct = Number(computeCompliancePercent(r, byId.get(String(r.gridId)) || null));
+    if (Number.isFinite(pct)) {
+      sum += pct; n += 1;
+      if (pct < COACHING_REQUIRED_BELOW) below += 1;
+      buckets[pct < 50 ? 0 : pct < 80 ? 1 : 2] += 1;
+    }
+    if (r.contested) contested += 1;
+    if (r.pickingPrime) prime += 1;
+    if (r.pilotValidated || r.validatedBySystem) signed += 1;
+  }
+  const total = rows.length;
+  return {
+    total,
+    avgScore: n ? Math.round((sum / n) * 10) / 10 : null,
+    contested, contestRate: total ? Math.round((contested / total) * 1000) / 10 : 0,
+    prime, signed, signRate: total ? Math.round((signed / total) * 1000) / 10 : 0,
+    belowThreshold: below, buckets,
+  };
+}
+
 async function attachCoachingInfo(rows) {
   const Coaching = require("../models/Coaching");
   const ids = rows.map((s) => s._id).filter(Boolean);
@@ -956,7 +988,8 @@ router.get(
         compliancePercent: computeCompliancePercent(s, gridsById.get(String(s.gridId)) || null),
       }));
 
-      res.json({ page, limit, total, items: await attachCoachingInfo(mapped) });
+      const summary = String(req.query.summary || "") === "1" ? await buildListSummary(q) : undefined;
+      res.json({ page, limit, total, items: await attachCoachingInfo(mapped), summary });
     } catch (err) {
       console.error("GET /scores/mine error:", err);
       res.status(err.status || 500).json({
@@ -1183,7 +1216,8 @@ router.get(
         compliancePercent: computeCompliancePercent(s, gridsById.get(String(s.gridId)) || null),
       }));
 
-      res.json({ page, limit, total, items: await attachCoachingInfo(mapped) });
+      const summary = String(req.query.summary || "") === "1" ? await buildListSummary(q) : undefined;
+      res.json({ page, limit, total, items: await attachCoachingInfo(mapped), summary });
     } catch (err) {
       console.error("GET /scores error:", err);
       res.status(err.status || 500).json({

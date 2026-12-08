@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import Ico from "../../../ui/Ico.jsx";
 import { primeMonthText, scorePercent } from "../../../utils/evalMeta.js";
 
@@ -33,7 +33,13 @@ const fmtDate = (d) => {
  * - readOnly : consultation seule (rôles sans droit d'édition)
  * - onOpen : bouton « Ouvrir l'évaluation » (redirection vers l'écran d'évaluation)
  */
-export default function EditScoreModal({ score, onClose, onSave, isSaving, readOnly = false, onOpen }) {
+export default function EditScoreModal({ score, onClose, onSave, isSaving, readOnly = false, onOpen, drawer = false }) {
+  // Échap ferme le panneau / la fenêtre
+  useEffect(() => {
+    const k = (e) => { if (e.key === "Escape") onClose?.(); };
+    window.addEventListener("keydown", k);
+    return () => window.removeEventListener("keydown", k);
+  }, [onClose]);
   const initialItems = useMemo(() => {
     const baseItems = Array.isArray(score?.items) ? score.items : [];
     return baseItems
@@ -46,6 +52,8 @@ export default function EditScoreModal({ score, onClose, onSave, isSaving, readO
   }, [score]);
 
   const [items, setItems] = useState(initialItems);
+  // Panneau latéral : la même instance affiche l'évaluation suivante / précédente
+  useEffect(() => { setItems(initialItems); }, [initialItems]);
   const options = useMemo(() => notationOptionsFor(items), [items]);
 
   if (!score) return null;
@@ -56,8 +64,8 @@ export default function EditScoreModal({ score, onClose, onSave, isSaving, readO
   const counts = items.reduce((acc, it) => { acc[it.status || "—"] = (acc[it.status || "—"] || 0) + 1; return acc; }, {});
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="scorem" role="dialog" aria-modal="true" aria-label="Détail de l'évaluation" onClick={(e) => e.stopPropagation()}>
+    <div className={drawer ? "modal-overlay modal-overlay--drawer" : "modal-overlay"} onClick={onClose}>
+      <div className={drawer ? "scorem scorem--drawer" : "scorem"} role="dialog" aria-modal="true" aria-label="Détail de l'évaluation" onClick={(e) => e.stopPropagation()}>
         <div className="scorem__head">
           <div>
             <div className="scorem__title">{readOnly ? "Détail de l'évaluation" : "Éditer la notation"}</div>
@@ -66,7 +74,10 @@ export default function EditScoreModal({ score, onClose, onSave, isSaving, readO
               {evaluatorName ? ` par ${evaluatorName}` : ""}
             </div>
           </div>
-          <button className="iconbtn" onClick={onClose} aria-label="Fermer"><Ico n="x" /></button>
+          <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+            {drawer && <span className="scorem__keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> naviguer · <kbd>Échap</kbd></span>}
+            <button className="iconbtn" onClick={onClose} aria-label="Fermer"><Ico n="x" /></button>
+          </div>
         </div>
 
         <div className="scorem__meta">

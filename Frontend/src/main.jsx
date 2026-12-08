@@ -9,6 +9,7 @@ import './styles/features.css';
 import './styles/sidebar.css';
 import './styles/v9.css';
 import './styles/saas.css';
+import './styles/grid.css';
 import api from './api.js';
 import { initRipple, attachNetworkProgress, initCardGlow } from './ui/motion.js';
 import { initPerf } from './ui/perf.js';
