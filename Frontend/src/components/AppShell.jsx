@@ -4,6 +4,7 @@ import ThemeToggle from "./ThemeToggle.jsx";
 import NotificationsBell from "./NotificationsBell.jsx";
 import ProfileModal from "./ProfileModal.jsx";
 import LuxeBackground from "./LuxeBackground.jsx";
+import InteractiveFX from "./fx/InteractiveFX.jsx";
 import { isLite, setPerfPref, onPerfChange } from "../ui/perf.js";
 import { FiZap } from "react-icons/fi";
 import api from "../api";
@@ -287,10 +288,13 @@ export default function AppShell({ user, onLogout, navSections, children }) {
       const el = nav.querySelector(".nav__item--active");
       if (!el) { g.style.opacity = "0"; return; }
       g.style.opacity = "1";
-      const nr = nav.getBoundingClientRect(), r = el.getBoundingClientRect();
+      // Décalages de mise en page (insensibles à l'inclinaison 3D de la sidebar)
+      let ox = 0, oy = 0, n = el;
+      while (n && n !== nav && nav.contains(n)) { ox += n.offsetLeft; oy += n.offsetTop; n = n.offsetParent; }
+      if (n !== nav) { const nr = nav.getBoundingClientRect(), r = el.getBoundingClientRect(); ox = r.left - nr.left + nav.scrollLeft; oy = r.top - nr.top + nav.scrollTop; }
       g.style.height = `${el.offsetHeight}px`;
       g.style.width = `${el.offsetWidth}px`;
-      g.style.transform = `translate3d(${r.left - nr.left + nav.scrollLeft}px,${r.top - nr.top + nav.scrollTop}px,0)`;
+      g.style.transform = `translate3d(${ox}px,${oy}px,0)`;
     };
     place();
     const el = nav.querySelector(".nav__item--active");
@@ -383,6 +387,7 @@ export default function AppShell({ user, onLogout, navSections, children }) {
   return (
     <div className={collapsed ? "shell shell--collapsed" : "shell"}>
       <LuxeBackground key={lite ? "bg-lite" : "bg-full"} />
+      <InteractiveFX enabled={!lite} />
       <aside className="sidebar">
         <div className="sidebar__top">
           <div className="brand">

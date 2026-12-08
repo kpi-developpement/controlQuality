@@ -1,45 +1,112 @@
 /* =====================================================================
-   design/glass-sidebar.css — SIDEBAR EN VERRE (glassmorphism)
-   Verre sombre translucide + flou d'arrière-plan : la grille et les aurores
-   du fond transparaissent. Reflet diagonal, arête lumineuse à droite,
-   pilule active en verre. En mode léger : verre opaque (pas de flou).
+   design/glass-sidebar.css — SIDEBAR 3D EN VERRE
+   Plaque de verre flottante (détachée des bords, coins arrondis) :
+   - thème clair : verre givré clair, texte encre ;
+   - thème sombre : verre fumé, texte clair.
+   Épaisseur simulée par des ombres empilées, arête lumineuse, reflet
+   spéculaire qui suit la souris (--gx/--gy) et inclinaison 3D (--rx/--ry)
+   pilotées par components/fx/InteractiveFX.jsx.
+   Mode léger : plaque opaque, sans flou ni 3D.
    ===================================================================== */
 
-.sidebar,html.dark .sidebar{
-  background:
-    radial-gradient(140% 40% at 0% 0%,rgba(80,130,255,0.28),transparent 60%),
-    radial-gradient(120% 35% at 100% 100%,rgba(139,92,246,0.22),transparent 65%),
-    linear-gradient(180deg,rgba(14,22,50,0.66) 0%,rgba(9,14,34,0.74) 100%) !important;
-  backdrop-filter:blur(18px) saturate(170%);-webkit-backdrop-filter:blur(18px) saturate(170%);
-  border-right:1px solid rgba(160,185,255,0.16) !important;
-  box-shadow:inset -1px 0 0 rgba(255,255,255,0.05),8px 0 32px -16px rgba(10,20,60,0.45) !important;
-  isolation:isolate}
+:root{--sb-gap:12px}
 
-/* Reflet diagonal du verre */
-.sidebar::before{content:"" !important;display:block !important;position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(125deg,rgba(255,255,255,0.10) 0%,rgba(255,255,255,0.02) 28%,transparent 45%,transparent 75%,rgba(255,255,255,0.04) 100%)}
-/* Arête lumineuse qui « respire » (animée dans animations.css) */
-.sidebar::after{content:"" !important;display:block !important;position:absolute;top:0;bottom:0;right:-1px;width:1px;z-index:1;pointer-events:none;
-  background:linear-gradient(180deg,transparent 0%,rgba(138,172,255,0.8) 30%,rgba(6,182,212,0.7) 55%,rgba(139,92,246,0.7) 80%,transparent 100%);
+/* ---- Plaque flottante ---- */
+.sidebar,html.dark .sidebar{
+  top:var(--sb-gap) !important;left:var(--sb-gap) !important;height:calc(100vh - var(--sb-gap) * 2) !important;
+  border-radius:22px !important;overflow:hidden;isolation:isolate;
+  transform:perspective(1100px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+  transition:width var(--dur-slow) var(--ease-out),transform 600ms var(--ease-out),box-shadow var(--dur-slow) var(--ease-out)}
+.sidebar.is-3d{transition:width var(--dur-slow) var(--ease-out),transform 140ms linear,box-shadow var(--dur-slow) var(--ease-out)}
+.main{margin-left:calc(var(--sb-w) + var(--sb-gap) * 2) !important;width:calc(100% - var(--sb-w) - var(--sb-gap) * 2) !important}
+.shell--collapsed .main{margin-left:calc(var(--sb-wc) + var(--sb-gap) * 2) !important;width:calc(100% - var(--sb-wc) - var(--sb-gap) * 2) !important}
+
+/* ---- Verre clair (thème clair) ---- */
+html:not(.dark) .sidebar{
+  --side-text:#34415f;--side-line:rgba(40,60,120,0.10);color:#24304f;
+  background:
+    linear-gradient(160deg,rgba(255,255,255,0.62) 0%,rgba(255,255,255,0.34) 45%,rgba(235,242,255,0.42) 100%) !important;
+  backdrop-filter:blur(14px) saturate(190%);-webkit-backdrop-filter:blur(14px) saturate(190%);
+  border:none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),inset 0 0 0 1px rgba(255,255,255,0.45),
+    1px 1px 0 rgba(255,255,255,0.7),2px 2px 0 rgba(210,222,255,0.6),3px 3px 0 rgba(180,198,250,0.5),4px 4px 0 rgba(150,172,240,0.35),
+    18px 26px 50px -22px rgba(20,40,120,0.45),0 0 0 1px rgba(80,110,200,0.10) !important}
+html:not(.dark) .sidebar.is-3d{box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.95),inset 0 0 0 1px rgba(255,255,255,0.5),
+    1px 1px 0 rgba(255,255,255,0.7),2px 2px 0 rgba(210,222,255,0.6),3px 3px 0 rgba(180,198,250,0.5),4px 4px 0 rgba(150,172,240,0.35),
+    26px 34px 64px -22px rgba(20,40,120,0.55),0 0 0 1px rgba(80,110,200,0.14),0 0 40px -8px rgba(59,111,245,0.35) !important}
+
+/* ---- Verre fumé (thème sombre) ---- */
+html.dark .sidebar{
+  background:linear-gradient(160deg,rgba(40,56,110,0.42) 0%,rgba(14,20,44,0.38) 50%,rgba(30,22,70,0.45) 100%) !important;
+  backdrop-filter:blur(14px) saturate(180%);-webkit-backdrop-filter:blur(14px) saturate(180%);
+  border:none !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.16),inset 0 0 0 1px rgba(160,185,255,0.14),
+    1px 1px 0 rgba(140,170,255,0.25),2px 2px 0 rgba(110,140,240,0.2),3px 3px 0 rgba(90,110,220,0.15),4px 4px 0 rgba(70,80,200,0.1),
+    18px 26px 60px -20px rgba(0,0,0,0.7),0 0 44px -10px rgba(59,111,245,0.35) !important}
+
+/* ---- Reflet spéculaire qui suit la souris + traînée diagonale ---- */
+.sidebar::before{content:"" !important;display:block !important;position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+  background:
+    radial-gradient(360px circle at var(--gx,20%) var(--gy,0%),rgba(255,255,255,0.55),transparent 55%),
+    linear-gradient(118deg,transparent 18%,rgba(255,255,255,0.28) 24%,transparent 31%,transparent 62%,rgba(255,255,255,0.14) 66%,transparent 70%);
+  opacity:0.55;transition:opacity var(--dur-slow) var(--ease-out)}
+html.dark .sidebar::before{background:
+    radial-gradient(360px circle at var(--gx,20%) var(--gy,0%),rgba(150,180,255,0.30),transparent 55%),
+    linear-gradient(118deg,transparent 18%,rgba(255,255,255,0.10) 24%,transparent 31%,transparent 62%,rgba(255,255,255,0.06) 66%,transparent 70%)}
+.sidebar.is-3d::before{opacity:1}
+
+/* ---- Arête lumineuse (bordure dégradée qui respire) ---- */
+.sidebar::after{content:"" !important;display:block !important;position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;padding:1px;
+  top:0;right:0;bottom:0;left:0;width:auto;
+  background:conic-gradient(from 210deg,rgba(91,140,255,0.9),rgba(6,182,212,0.8),rgba(139,92,246,0.85),rgba(255,255,255,0.6),rgba(91,140,255,0.9));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);
   opacity:0.55}
 
-/* Séparateurs et textes plus lumineux sur le verre */
-.sidebar .nav__title{color:rgba(190,205,240,0.55)}
-.sidebar__bottom{border-top:1px solid rgba(160,185,255,0.12) !important}
-.nav__item{color:rgba(214,224,250,0.78)}
-.nav__item:hover:not(.nav__item--active){background:rgba(255,255,255,0.07) !important;color:#fff;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,0.06)}
+/* ---- Textes / éléments sur verre clair ---- */
+html:not(.dark) .sidebar .brand__name,html:not(.dark) .sidebar .brand .brand__name{color:var(--heading) !important;-webkit-text-fill-color:var(--heading) !important;background:none !important}
+html:not(.dark) .sidebar .nav__title{color:rgba(40,55,100,0.55)}
+html:not(.dark) .sidebar .nav__item{color:#34415f}
+html:not(.dark) .sidebar .nav__item:hover:not(.nav__item--active){background:rgba(255,255,255,0.6) !important;color:#14204a;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,0.8),0 6px 14px -8px rgba(30,60,150,0.35)}
+html:not(.dark) .sidebar .nav__item:hover:not(.nav__item--active) .nav__icon{color:var(--primary)}
+html:not(.dark) .sidebar .nav__item--active{color:#1d3fae !important}
+html:not(.dark) .sidebar .nav__item--active .nav__icon{color:var(--primary)}
+html:not(.dark) .nav__glider{background:linear-gradient(90deg,rgba(59,111,245,0.20),rgba(139,92,246,0.10)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.9),inset 0 0 0 1px rgba(59,111,245,0.22),0 8px 20px -10px rgba(59,111,245,0.6) !important}
+html:not(.dark) .sidebar__bottom{border-top:1px solid rgba(40,60,120,0.10) !important}
+html:not(.dark) .sidebar .usercard{background:rgba(255,255,255,0.5);border:1px solid rgba(255,255,255,0.8);border-radius:14px}
+html:not(.dark) .sidebar .usercard__name{color:var(--heading) !important}
+html:not(.dark) .sidebar .usercard__role{color:var(--muted) !important}
+html:not(.dark) .sidebar .iconbtn{color:var(--text-secondary)}
+html:not(.dark) .sidebar .iconbtn:hover{background:rgba(255,255,255,0.8);color:var(--primary)}
+html:not(.dark) .shell--collapsed .nav__title{background:rgba(40,60,120,0.12)}
 
-/* Pilule active en verre */
-.nav__glider{background:linear-gradient(90deg,rgba(90,140,255,0.34),rgba(139,92,246,0.16)) !important;
-  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+/* ---- Textes sur verre fumé ---- */
+html.dark .sidebar .nav__title{color:rgba(190,205,240,0.55)}
+html.dark .sidebar .nav__item{color:rgba(220,228,252,0.8)}
+html.dark .sidebar .nav__item:hover:not(.nav__item--active){background:rgba(255,255,255,0.08) !important;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,0.08)}
+html.dark .sidebar__bottom{border-top:1px solid rgba(160,185,255,0.12) !important}
+html.dark .sidebar .usercard{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:14px}
+html.dark .nav__glider{background:linear-gradient(90deg,rgba(90,140,255,0.34),rgba(139,92,246,0.16)) !important;
   box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),inset 0 0 0 1px rgba(160,190,255,0.25),0 8px 22px -10px rgba(59,111,245,0.8) !important}
-.nav__item--active{color:#fff !important}
 
-/* Carte utilisateur en verre */
-.usercard{background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.08);border-radius:var(--radius-lg)}
+/* ---- Liens : petite profondeur au survol ---- */
+.sidebar .nav__item{transition:background-color var(--dur-fast),color var(--dur-fast),box-shadow var(--dur),transform var(--dur) var(--ease-out)}
+.sidebar .nav__item:hover:not(.nav__item--active){transform:translateX(3px)}
 
-/* Mode léger : verre opaque, sans flou */
-html.perf-lite .sidebar{backdrop-filter:none;-webkit-backdrop-filter:none;
-  background:linear-gradient(180deg,#0e1630 0%,#0a1024 100%) !important}
-html.perf-lite .nav__glider{backdrop-filter:none;-webkit-backdrop-filter:none}
+/* ---- Mobile : plaque collée au bord ---- */
+@media (max-width:768px){
+  :root{--sb-gap:0px}
+  .sidebar,html.dark .sidebar{border-radius:0 !important;transform:none !important}
+  .shell--collapsed .main{margin-left:0 !important;width:100% !important}
+}
+
+/* ---- Mode léger : plaque opaque, sans flou ni 3D ---- */
+html.perf-lite .sidebar{backdrop-filter:none;-webkit-backdrop-filter:none;transform:none !important}
+html.perf-lite:not(.dark) .sidebar{background:linear-gradient(180deg,#ffffff,#f3f6fe) !important}
+html.perf-lite.dark .sidebar{background:linear-gradient(180deg,#121a36,#0c1228) !important}
+html.perf-lite .sidebar::before{display:none !important}

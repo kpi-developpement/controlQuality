@@ -57,3 +57,8 @@ html.dark .g-table,html.dark .card:has(> table),html.dark .card:has(.data-table)
   linear-gradient(90deg,color-mix(in srgb,var(--primary) 7%,transparent),transparent 60%) !important;
   border-bottom:1px solid color-mix(in srgb,var(--primary) 14%,var(--border))}
 .g-table__title svg,.g-table__title .ico{color:var(--primary)}
+
+/* Largeur : la grille tient sans défilement horizontal à côté de la sidebar flottante */
+.g-person__name,.g-person__sub{max-width:112px}
+.g-grid th,.g-grid td{padding-left:7px !important;padding-right:7px !important}
+.g-grid .g-actions,.g-grid .g-actions-h{padding-left:4px !important;padding-right:6px !important}
