@@ -126,7 +126,7 @@ export default function EditScoreModal({ score, onClose, onSave, isSaving, readO
         </div>
 
         <div className="scorem__foot">
-          {onOpen && <button className="btn btn--ghost" onClick={onOpen}><Ico n="external" /> Ouvrir l'évaluation</button>}
+          {onOpen && <button className="btn btn--ghost scorem__full" type="button" onClick={onOpen} title="Ouvrir le formulaire complet (agent, dossier, dates, grille…)"><Ico n="edit" /> Modifier tout le formulaire</button>}
           <span style={{ flex: 1 }} />
           <button className="btn btn--ghost" onClick={onClose} disabled={isSaving}>{readOnly ? "Fermer" : "Annuler"}</button>
           {!readOnly && <button className="btn" onClick={() => onSave?.(items)} disabled={isSaving}>{isSaving ? "Enregistrement…" : "Enregistrer"}</button>}

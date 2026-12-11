@@ -1,10 +1,11 @@
 import { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { watchText } from "./textFx.js";
+import ParticleField from "./ParticleField.jsx";
 
 /**
  * Effets interactifs « 2080 » (styles : styles/design/interactive.css)
- *  - halo lumineux qui suit la souris + loupe qui révèle une grille brillante
+ *  - halo lumineux qui suit la souris + constellation de particules (ParticleField)
  *  - orbes colorés derrière la sidebar (pour que le verre se voie)
  *  - sidebar 3D : s'incline vers la souris, reflet spéculaire qui suit le curseur
  *  - cartes KPI inclinables (3D) et boutons principaux aimantés
@@ -18,12 +19,9 @@ const TILT_MAX_W = 420, TILT_MAX_H = 240; // seules les petites cartes s'incline
 // la transformation créerait un contexte d'empilement (menus coupés / décalés).
 const NO_TILT_SEL = "input,select,textarea,table,.kselect,.mselect__control,[role='combobox'],[contenteditable='true']";
 const MAG_SEL = ".btn:not(.btn--ghost):not(:disabled),.btn-primary:not(:disabled)";
-const LENS = 440;
 
 export default function InteractiveFX({ enabled = true }) {
   const spotRef = useRef(null);
-  const lensRef = useRef(null);
-  const lensInnerRef = useRef(null);
   const topRef = useRef(null);
 
   useEffect(() => {
@@ -48,9 +46,6 @@ export default function InteractiveFX({ enabled = true }) {
     const frame = () => {
       raf = 0;
       if (spotRef.current) spotRef.current.style.transform = `translate3d(${x}px,${y}px,0)`;
-      const lx = x - LENS / 2, ly = y - LENS / 2;
-      if (lensRef.current) lensRef.current.style.transform = `translate3d(${lx}px,${ly}px,0)`;
-      if (lensInnerRef.current) lensInnerRef.current.style.transform = `translate3d(${-lx}px,${-ly}px,0)`;
 
       // Sidebar 3D
       const sb = sidebar();
@@ -153,9 +148,7 @@ export default function InteractiveFX({ enabled = true }) {
         <div className="fx__orb fx__orb--b" />
         <div className="fx__orb fx__orb--c" />
         <div ref={spotRef} className="fx__spot" />
-        <div ref={lensRef} className="fx__lens">
-          <div ref={lensInnerRef} className="fx__lens-inner"><div className="fx__grid" /></div>
-        </div>
+        <ParticleField />
       </div>
       <div ref={topRef} className="fx-top" aria-hidden="true" />
     </>,

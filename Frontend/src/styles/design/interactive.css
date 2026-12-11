@@ -1,7 +1,7 @@
 /* =====================================================================
    design/interactive.css — EFFETS INTERACTIFS (components/fx/InteractiveFX.jsx)
-   - .fx      : calque de fond (z-index -1) : orbes, halo souris, loupe
-                qui révèle une grille brillante.
+   - .fx      : calque de fond (z-index -1) : orbes, halo souris,
+                constellation de particules (canvas).
    - .fx-top  : calque au-dessus de tout pour les ondes de clic.
    - .is-tilt : cartes KPI inclinées en 3D vers la souris.
    - .is-mag  : boutons principaux attirés par le curseur.
@@ -26,26 +26,10 @@ html.dark .fx__orb{opacity:0.8}
   transition:opacity 400ms var(--ease-out);will-change:transform}
 html.dark .fx__spot{background:radial-gradient(circle,rgba(80,130,255,0.18),transparent 65%)}
 
-/* ---- Loupe : la grille s'allume autour du curseur ---- */
-.fx__lens{position:absolute;left:0;top:0;width:440px;height:440px;border-radius:50%;overflow:hidden;opacity:0;
-  -webkit-mask-image:radial-gradient(circle,#000 0%,rgba(0,0,0,0.6) 35%,transparent 70%);
-  mask-image:radial-gradient(circle,#000 0%,rgba(0,0,0,0.6) 35%,transparent 70%);
-  transition:opacity 400ms var(--ease-out);will-change:transform}
-.fx__lens-inner{position:absolute;left:0;top:0;width:100vw;height:100vh;will-change:transform}
-.fx__grid{position:absolute;top:0;bottom:0;left:calc(var(--grid-major-step) * -1);right:0;
-  background-image:
-    radial-gradient(circle,#fff 1.4px,transparent 2.4px),
-    linear-gradient(to right,color-mix(in srgb,var(--c-cyan) 70%,var(--primary)) 1px,transparent 1px),
-    linear-gradient(to bottom,color-mix(in srgb,var(--c-cyan) 70%,var(--primary)) 1px,transparent 1px),
-    linear-gradient(to right,color-mix(in srgb,var(--primary) 40%,transparent) 1px,transparent 1px),
-    linear-gradient(to bottom,color-mix(in srgb,var(--primary) 40%,transparent) 1px,transparent 1px);
-  background-size:
-    var(--grid-major-step) var(--grid-major-step),var(--grid-major-step) var(--grid-major-step),var(--grid-major-step) var(--grid-major-step),
-    var(--grid-step) var(--grid-step),var(--grid-step) var(--grid-step);
-  background-position:calc(var(--grid-major-step) / -2) calc(var(--grid-major-step) / -2),0 0,0 0,0 0,0 0;
-  animation:bgGridPan 48s linear infinite}
+/* ---- Constellation interactive (ParticleField) ---- */
+.fx__canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
 html.fx-active .fx__spot{opacity:1}
-html.fx-active .fx__lens{opacity:0.85}
 
 /* ---- Onde au clic ---- */
 .fx-ring{position:absolute;width:56px;height:56px;margin:-28px 0 0 -28px;border-radius:50%;
@@ -70,6 +54,6 @@ html.fx-on .btn.is-mag:active,html.fx-on .btn-primary.is-mag:active{transform:tr
 @keyframes fxOrbC{to{transform:translate3d(110px,-70px,0) scale(1.1)}}
 @keyframes fxRing{from{transform:scale(0.2);opacity:1}to{transform:scale(1.6);opacity:0}}
 
-html.kcq-paused .fx__orb,html.kcq-paused .fx__grid{animation-play-state:paused}
+html.kcq-paused .fx__orb{animation-play-state:paused}
 html.perf-lite .fx,html.perf-lite .fx-top{display:none}
 @media (prefers-reduced-motion: reduce){.fx,.fx-top{display:none}}

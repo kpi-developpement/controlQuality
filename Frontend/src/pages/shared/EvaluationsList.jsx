@@ -474,7 +474,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
         confirmLabel="Supprimer définitivement" onConfirm={confirmBulkDelete} onCancel={() => setBulkDelete(false)} />
 
       {viewing && <EditScoreModal drawer score={viewing} readOnly={!isAdmin} isSaving={saving} onClose={() => setViewing(null)} onSave={saveNotation}
-        onOpen={canModify(viewing) ? () => { setViewing(null); openEdit(viewing); } : undefined} />}
+        onOpen={isAdmin || canModify(viewing) ? () => { const v = viewing; setViewing(null); openEdit(v); } : undefined} />}
 
       <ConfirmDialog open={!!toDelete} danger title="Supprimer l'évaluation ?" busy={deleting}
         message={<>L'évaluation de <b>{toDelete?.pilotName || toDelete?.pilot?.name || "l'agent"}</b> du {fmtDate(toDelete?.createdAt)} sera supprimée définitivement de la base de données.</>}

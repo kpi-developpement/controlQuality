@@ -1,46 +1,78 @@
 /* =====================================================================
-   design/sidebar-tone.css — TEINTE DE LA SIDEBAR (thème clair)
-   Verre bleu ardoise, assez sombre pour détacher le menu de la page
-   mais pas noir. Le thème sombre garde le verre fumé de glass-sidebar.css.
+   design/sidebar-tone.css — TEINTE + SURVOL DE LA SIDEBAR
+   Plaque OPAQUE (plus de transparence : rien ne bouge derrière le texte,
+   lecture reposante) :
+   - thème clair : bleu ardoise (sombre, pas noir) ;
+   - thème sombre : bleu nuit profond.
+   Survol d'un lien : faisceau lumineux qui traverse, barre néon qui pousse
+   à gauche, icône qui s'allume et bascule, texte qui glisse.
    Pour régler l'intensité : --sbt-a (haut) et --sbt-b (bas).
    ===================================================================== */
 
-html:not(.dark) .sidebar{
-  --sbt-a:rgba(52,68,118,0.90);--sbt-b:rgba(34,45,86,0.92);
+/* ---- Plaque opaque ---- */
+html:not(.dark) .sidebar{--sbt-a:#2f3f70;--sbt-b:#1f2a50}
+html.dark .sidebar{--sbt-a:#151f40;--sbt-b:#0c1329}
+html:is(.dark,:not(.dark)) .sidebar{
   --side-text:rgba(226,233,252,0.86);--side-line:rgba(190,205,255,0.14);color:#e6ecff;
-  background:linear-gradient(165deg,var(--sbt-a) 0%,var(--sbt-b) 100%) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.22),inset 0 0 0 1px rgba(170,195,255,0.18),
-    1px 1px 0 rgba(150,175,250,0.35),2px 2px 0 rgba(120,145,230,0.28),3px 3px 0 rgba(95,120,210,0.2),
-    18px 26px 50px -22px rgba(20,32,80,0.55),0 0 36px -12px rgba(59,111,245,0.35) !important}
+  background:
+    radial-gradient(140% 60% at 0% 0%,rgba(120,160,255,0.16),transparent 60%),
+    radial-gradient(120% 50% at 100% 100%,rgba(150,110,250,0.14),transparent 60%),
+    linear-gradient(170deg,var(--sbt-a) 0%,var(--sbt-b) 100%) !important;
+  backdrop-filter:none !important;-webkit-backdrop-filter:none !important}
+html:not(.dark) .sidebar{box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.18),inset 0 0 0 1px rgba(170,195,255,0.14),
+    18px 26px 50px -22px rgba(20,32,80,0.55),0 0 36px -14px rgba(59,111,245,0.35) !important}
 html:not(.dark) .sidebar.is-3d{box-shadow:
-    inset 0 1px 0 rgba(255,255,255,0.24),inset 0 0 0 1px rgba(170,195,255,0.22),
-    1px 1px 0 rgba(150,175,250,0.35),2px 2px 0 rgba(120,145,230,0.28),3px 3px 0 rgba(95,120,210,0.2),
-    26px 34px 64px -22px rgba(20,32,80,0.6),0 0 44px -10px rgba(59,111,245,0.45) !important}
-html:not(.dark) .sidebar::before{background:
-    radial-gradient(360px circle at var(--gx,20%) var(--gy,0%),rgba(170,195,255,0.28),transparent 55%),
-    linear-gradient(118deg,transparent 18%,rgba(255,255,255,0.10) 24%,transparent 31%,transparent 62%,rgba(255,255,255,0.06) 66%,transparent 70%)}
+    inset 0 1px 0 rgba(255,255,255,0.2),inset 0 0 0 1px rgba(170,195,255,0.18),
+    26px 34px 64px -22px rgba(20,32,80,0.6),0 0 44px -12px rgba(59,111,245,0.45) !important}
+html:is(.dark,:not(.dark)) .sidebar::before{background:
+    radial-gradient(320px circle at var(--gx,20%) var(--gy,0%),rgba(150,185,255,0.16),transparent 60%) !important;opacity:0.8}
+html:is(.dark,:not(.dark)) .sidebar::after{opacity:0.4}
 
-/* Textes clairs */
-html:not(.dark) .sidebar .brand__name,html:not(.dark) .sidebar .brand .brand__name{color:#f4f7ff !important;-webkit-text-fill-color:#f4f7ff !important}
-html:not(.dark) .sidebar .brand__sub,html:not(.dark) .sidebar .brand__tag{color:rgba(200,214,250,0.7) !important}
-html:not(.dark) .sidebar .nav__title{color:rgba(200,214,250,0.6)}
-html:not(.dark) .sidebar .nav__item{color:rgba(226,233,252,0.86)}
-html:not(.dark) .sidebar .nav__item .nav__icon{color:rgba(200,214,250,0.8)}
-html:not(.dark) .sidebar .nav__item:hover:not(.nav__item--active){background:rgba(255,255,255,0.10) !important;color:#fff;
-  box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10)}
-html:not(.dark) .sidebar .nav__item:hover:not(.nav__item--active) .nav__icon{color:#9fc0ff}
-html:not(.dark) .sidebar .nav__item--active{color:#fff !important}
-html:not(.dark) .sidebar .nav__item--active .nav__icon{color:#a9c6ff}
-html:not(.dark) .nav__glider{background:linear-gradient(90deg,rgba(110,155,255,0.40),rgba(150,110,250,0.20)) !important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),inset 0 0 0 1px rgba(170,200,255,0.30),0 8px 22px -10px rgba(59,111,245,0.8) !important}
-html:not(.dark) .sidebar__bottom{border-top:1px solid rgba(190,205,255,0.14) !important}
-html:not(.dark) .sidebar .usercard{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.10)}
+/* ---- Textes clairs (les deux thèmes) ---- */
+html:is(.dark,:not(.dark)) .sidebar .brand__name,html:is(.dark,:not(.dark)) .sidebar .brand .brand__name{color:#f4f7ff !important;-webkit-text-fill-color:#f4f7ff !important;background:none !important}
+html:is(.dark,:not(.dark)) .sidebar .brand__sub{color:rgba(200,214,250,0.68) !important}
+html:not(.dark) .sidebar .nav__title,html.dark .sidebar .nav__title{color:rgba(190,206,248,0.55)}
+html:not(.dark) .sidebar .nav__item,html.dark .sidebar .nav__item{color:rgba(222,230,252,0.84)}
+html:is(.dark,:not(.dark)) .sidebar .nav__icon{color:rgba(190,206,248,0.78)}
+html:not(.dark) .sidebar .nav__item--active,html.dark .sidebar .nav__item--active{color:#fff !important}
+html:is(.dark,:not(.dark)) .sidebar .nav__item--active .nav__icon{color:#b4ceff !important}
+html:not(.dark) .nav__glider,html.dark .nav__glider{background:linear-gradient(90deg,rgba(110,155,255,0.38),rgba(150,110,250,0.16)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.18),inset 0 0 0 1px rgba(170,200,255,0.26),0 8px 22px -10px rgba(59,111,245,0.8) !important}
+html:not(.dark) .sidebar__bottom,html.dark .sidebar__bottom{border-top:1px solid rgba(190,205,255,0.12) !important}
+html:not(.dark) .sidebar .usercard,html.dark .sidebar .usercard{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.09)}
 html:not(.dark) .sidebar .usercard__name{color:#f4f7ff !important}
-html:not(.dark) .sidebar .usercard__role{color:rgba(200,214,250,0.7) !important}
-html:not(.dark) .sidebar .iconbtn{color:rgba(214,224,252,0.8)}
-html:not(.dark) .sidebar .iconbtn:hover{background:rgba(255,255,255,0.12);color:#fff}
+html:not(.dark) .sidebar .usercard__role{color:rgba(200,214,250,0.68) !important}
+html:not(.dark) .sidebar .iconbtn,html.dark .sidebar .iconbtn{color:rgba(214,224,252,0.8)}
+html:not(.dark) .sidebar .iconbtn:hover,html.dark .sidebar .iconbtn:hover{background:rgba(255,255,255,0.12);color:#fff}
 html:not(.dark) .shell--collapsed .nav__title{background:rgba(190,205,255,0.18)}
 
-/* Mode léger : même teinte, opaque */
-html.perf-lite:not(.dark) .sidebar{background:linear-gradient(180deg,#34446f,#232d55) !important}
+/* ---- Survol d'un lien ---- */
+html:is(.dark,:not(.dark)) .sidebar .nav__item{isolation:isolate;
+  transition:color 180ms var(--ease-out),background-color 220ms var(--ease-out),box-shadow 260ms var(--ease-out),transform 320ms var(--ease-spring,cubic-bezier(.34,1.56,.64,1))}
+/* fond : dégradé qui s'allume */
+html:not(.dark) .sidebar .nav__item:hover:not(.nav__item--active),html.dark .sidebar .nav__item:hover:not(.nav__item--active){
+  color:#fff;transform:translateX(4px);
+  background:linear-gradient(90deg,rgba(110,160,255,0.22),rgba(150,110,250,0.08) 70%,transparent) !important;
+  box-shadow:inset 0 0 0 1px rgba(170,200,255,0.16),0 10px 24px -14px rgba(80,140,255,0.9)}
+/* faisceau lumineux qui traverse */
+html:is(.dark,:not(.dark)) .sidebar .nav__item::before{background:linear-gradient(100deg,transparent 25%,rgba(160,205,255,0.32) 48%,rgba(255,255,255,0.5) 50%,rgba(160,205,255,0.32) 52%,transparent 75%) !important}
+/* barre néon à gauche */
+html:is(.dark,:not(.dark)) .sidebar .nav__item::after{content:"";display:block !important;position:absolute;left:0;right:auto;top:18%;bottom:18%;width:3px;border-radius:0 3px 3px 0;z-index:2;pointer-events:none;
+  background:linear-gradient(180deg,#5ee2ff,#6f9bff,#a78bfa);box-shadow:0 0 10px rgba(94,226,255,0.9),0 0 18px rgba(111,155,255,0.6);
+  transform:scaleY(0);transform-origin:center;transition:transform 280ms var(--ease-out);animation:none !important}
+html:is(.dark,:not(.dark)) .sidebar .nav__item:hover::after,html:is(.dark,:not(.dark)) .sidebar .nav__item--active::after{transform:scaleY(1)}
+/* icône qui s'allume et bascule */
+html:is(.dark,:not(.dark)) .sidebar .nav__icon{transition:transform 320ms var(--ease-spring,cubic-bezier(.34,1.56,.64,1)),color 180ms,filter 220ms}
+html:is(.dark,:not(.dark)) .sidebar .nav__item:hover .nav__icon{color:#8fe9ff !important;transform:scale(1.18) rotate(-8deg);filter:drop-shadow(0 0 6px rgba(94,226,255,0.85))}
+html:is(.dark,:not(.dark)) .sidebar .nav__item:active{transform:translateX(4px) scale(0.97)}
+/* rail replié : pas de glissement horizontal */
+html:is(.dark,:not(.dark)) .shell--collapsed .sidebar .nav__item:hover:not(.nav__item--active){transform:none}
+
+/* ---- Mode léger / mouvement réduit ---- */
+html.perf-lite:not(.dark) .sidebar{background:linear-gradient(180deg,#2f3f70,#1f2a50) !important}
+html.perf-lite.dark .sidebar{background:linear-gradient(180deg,#151f40,#0c1329) !important}
+@media (prefers-reduced-motion: reduce){
+  .sidebar .nav__item,html:is(.dark,:not(.dark)) .sidebar .nav__icon,html:is(.dark,:not(.dark)) .sidebar .nav__item::after{transition:none}
+  .sidebar .nav__item:hover .nav__icon{transform:none}
+}
