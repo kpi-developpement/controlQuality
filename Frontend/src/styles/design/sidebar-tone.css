@@ -10,8 +10,8 @@
    ===================================================================== */
 
 /* ---- Plaque opaque ---- */
-html:not(.dark) .sidebar{--sbt-a:#2f3f70;--sbt-b:#1f2a50}
-html.dark .sidebar{--sbt-a:#151f40;--sbt-b:#0c1329}
+html:not(.dark) .sidebar{--sbt-a:#1b254a;--sbt-b:#0f1631}
+html.dark .sidebar{--sbt-a:#0f1734;--sbt-b:#060a1a}
 html:is(.dark,:not(.dark)) .sidebar{
   --side-text:rgba(226,233,252,0.86);--side-line:rgba(190,205,255,0.14);color:#e6ecff;
   background:
@@ -70,9 +70,23 @@ html:is(.dark,:not(.dark)) .sidebar .nav__item:active{transform:translateX(4px) 
 html:is(.dark,:not(.dark)) .shell--collapsed .sidebar .nav__item:hover:not(.nav__item--active){transform:none}
 
 /* ---- Mode léger / mouvement réduit ---- */
-html.perf-lite:not(.dark) .sidebar{background:linear-gradient(180deg,#2f3f70,#1f2a50) !important}
-html.perf-lite.dark .sidebar{background:linear-gradient(180deg,#151f40,#0c1329) !important}
+html.perf-lite:not(.dark) .sidebar{background:linear-gradient(180deg,#1b254a,#0f1631) !important}
+html.perf-lite.dark .sidebar{background:linear-gradient(180deg,#0f1734,#060a1a) !important}
 @media (prefers-reduced-motion: reduce){
   .sidebar .nav__item,html:is(.dark,:not(.dark)) .sidebar .nav__icon,html:is(.dark,:not(.dark)) .sidebar .nav__item::after{transition:none}
   .sidebar .nav__item:hover .nav__icon{transform:none}
 }
+
+/* ---- Arête néon qui tourne autour de la plaque (comète lumineuse) ---- */
+@property --sb-ang{syntax:"<angle>";inherits:false;initial-value:0deg}
+html:is(.dark,:not(.dark)) .sidebar::after{
+  background:conic-gradient(from var(--sb-ang),transparent 0%,rgba(94,226,255,0.95) 8%,rgba(111,155,255,0.55) 16%,transparent 30%,
+    transparent 55%,rgba(167,139,250,0.85) 63%,rgba(111,155,255,0.4) 70%,transparent 82%) !important;
+  opacity:0.85;animation:sbRim 10s linear infinite !important}
+@keyframes sbRim{to{--sb-ang:360deg}}
+/* Lueur intérieure en haut + reflet de sol en bas */
+html:is(.dark,:not(.dark)) .sidebar__top{background:radial-gradient(120% 90% at 30% 0%,rgba(110,160,255,0.18),transparent 70%)}
+html:is(.dark,:not(.dark)) .sidebar__bottom{background:linear-gradient(0deg,rgba(94,226,255,0.06),transparent)}
+html.kcq-paused .sidebar::after{animation-play-state:paused !important}
+html.perf-lite .sidebar::after{animation:none !important}
+@media (prefers-reduced-motion: reduce){html:is(.dark,:not(.dark)) .sidebar::after{animation:none !important}}
