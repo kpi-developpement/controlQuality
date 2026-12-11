@@ -46,4 +46,17 @@ function autoValidationCutoff(now = new Date()) {
   return d;
 }
 
-module.exports = { CONTEST_WINDOW_DAYS, AUTO_VALIDATION_DAYS, addBusinessDays, contestDeadline, autoValidationDate, isContestOpen, autoValidationCutoff };
+/**
+ * Qui peut contester une évaluation (selon le rôle de l'évaluateur) :
+ *  - CQ / Formateur        : seul le référent technique ;
+ *  - Référent technique    : le pilote évalué, ou le référent évaluateur lui-même ;
+ *  - Superviseur           : le pilote, ou l'encadrement (hors l'évaluateur).
+ */
+function canContestRole(role, evaluatorRole, isOwn) {
+  if (["cq", "formateur"].includes(evaluatorRole)) return role === "referent";
+  if (evaluatorRole === "referent") return role === "pilote" || (role === "referent" && !!isOwn);
+  if (evaluatorRole === "superviseur") return role === "pilote" || (["management", "superviseur", "referent", "cdp"].includes(role) && !isOwn);
+  return false;
+}
+
+module.exports = { canContestRole, CONTEST_WINDOW_DAYS, AUTO_VALIDATION_DAYS, addBusinessDays, contestDeadline, autoValidationDate, isContestOpen, autoValidationCutoff };

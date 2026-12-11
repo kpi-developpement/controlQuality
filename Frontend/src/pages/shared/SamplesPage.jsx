@@ -7,6 +7,8 @@ import { fetchComplete } from "../../utils/fetchComplete.js";
 import { DIRECTIONS, directionLabel, fmtDate, getCurrentUser, navigate } from "../../utils/evalMeta.js";
 import Ico from "../../ui/Ico.jsx";
 import Select from "../../ui/Select.jsx";
+import { Person } from "../../components/grid/Avatar.jsx";
+import { ROLE_LABELS } from "../../utils/evalMeta.js";
 
 const STATUS = {
   pending: { label: "En attente", cls: "badge--muted" },
@@ -223,10 +225,10 @@ export default function SamplesPage() {
                     <td style={{ fontFamily: "monospace", fontWeight: 700, fontSize: "0.82rem", whiteSpace: "nowrap" }}>{s.eps}</td>
                     <td>{fmtDate(s.callDate) || "—"}</td>
                     <td>{directionLabel(s.callDirection) || "—"}</td>
-                    <td>{s.pilot?.name || "—"}</td>
+                    <td><Person name={s.pilot?.name || "—"} /></td>
                     <td>{s.cell ? <span className="badge badge--muted">{s.cell}</span> : "—"}</td>
                     <td style={{ fontSize: "0.82rem" }}>{s.gridId?.name || "—"}</td>
-                    <td>{s.assignedTo?.name || <span style={{ color: "var(--muted)" }}>Non affecté</span>}</td>
+                    <td>{s.assignedTo?.name ? <Person name={s.assignedTo.name} sub={ROLE_LABELS[s.assignedTo.role] || ""} /> : <span style={{ color: "var(--muted)" }}>Non affecté</span>}</td>
                     <td>
                       <span className={`badge ${STATUS[s.status]?.cls || "badge--muted"}`}>{STATUS[s.status]?.label || s.status}</span>
                       {s.status === "standby" && <div style={{ fontSize: "0.72rem", color: "var(--muted)", marginTop: 2 }} title={s.standbyComment || ""}>{REASONS[s.standbyReason] || ""}</div>}

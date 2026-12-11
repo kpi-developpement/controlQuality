@@ -1,0 +1,46 @@
+/* =====================================================================
+   design/sidebar-tone.css — TEINTE DE LA SIDEBAR (thème clair)
+   Verre bleu ardoise, assez sombre pour détacher le menu de la page
+   mais pas noir. Le thème sombre garde le verre fumé de glass-sidebar.css.
+   Pour régler l'intensité : --sbt-a (haut) et --sbt-b (bas).
+   ===================================================================== */
+
+html:not(.dark) .sidebar{
+  --sbt-a:rgba(52,68,118,0.90);--sbt-b:rgba(34,45,86,0.92);
+  --side-text:rgba(226,233,252,0.86);--side-line:rgba(190,205,255,0.14);color:#e6ecff;
+  background:linear-gradient(165deg,var(--sbt-a) 0%,var(--sbt-b) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.22),inset 0 0 0 1px rgba(170,195,255,0.18),
+    1px 1px 0 rgba(150,175,250,0.35),2px 2px 0 rgba(120,145,230,0.28),3px 3px 0 rgba(95,120,210,0.2),
+    18px 26px 50px -22px rgba(20,32,80,0.55),0 0 36px -12px rgba(59,111,245,0.35) !important}
+html:not(.dark) .sidebar.is-3d{box-shadow:
+    inset 0 1px 0 rgba(255,255,255,0.24),inset 0 0 0 1px rgba(170,195,255,0.22),
+    1px 1px 0 rgba(150,175,250,0.35),2px 2px 0 rgba(120,145,230,0.28),3px 3px 0 rgba(95,120,210,0.2),
+    26px 34px 64px -22px rgba(20,32,80,0.6),0 0 44px -10px rgba(59,111,245,0.45) !important}
+html:not(.dark) .sidebar::before{background:
+    radial-gradient(360px circle at var(--gx,20%) var(--gy,0%),rgba(170,195,255,0.28),transparent 55%),
+    linear-gradient(118deg,transparent 18%,rgba(255,255,255,0.10) 24%,transparent 31%,transparent 62%,rgba(255,255,255,0.06) 66%,transparent 70%)}
+
+/* Textes clairs */
+html:not(.dark) .sidebar .brand__name,html:not(.dark) .sidebar .brand .brand__name{color:#f4f7ff !important;-webkit-text-fill-color:#f4f7ff !important}
+html:not(.dark) .sidebar .brand__sub,html:not(.dark) .sidebar .brand__tag{color:rgba(200,214,250,0.7) !important}
+html:not(.dark) .sidebar .nav__title{color:rgba(200,214,250,0.6)}
+html:not(.dark) .sidebar .nav__item{color:rgba(226,233,252,0.86)}
+html:not(.dark) .sidebar .nav__item .nav__icon{color:rgba(200,214,250,0.8)}
+html:not(.dark) .sidebar .nav__item:hover:not(.nav__item--active){background:rgba(255,255,255,0.10) !important;color:#fff;
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,0.10)}
+html:not(.dark) .sidebar .nav__item:hover:not(.nav__item--active) .nav__icon{color:#9fc0ff}
+html:not(.dark) .sidebar .nav__item--active{color:#fff !important}
+html:not(.dark) .sidebar .nav__item--active .nav__icon{color:#a9c6ff}
+html:not(.dark) .nav__glider{background:linear-gradient(90deg,rgba(110,155,255,0.40),rgba(150,110,250,0.20)) !important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.22),inset 0 0 0 1px rgba(170,200,255,0.30),0 8px 22px -10px rgba(59,111,245,0.8) !important}
+html:not(.dark) .sidebar__bottom{border-top:1px solid rgba(190,205,255,0.14) !important}
+html:not(.dark) .sidebar .usercard{background:rgba(255,255,255,0.07);border:1px solid rgba(255,255,255,0.10)}
+html:not(.dark) .sidebar .usercard__name{color:#f4f7ff !important}
+html:not(.dark) .sidebar .usercard__role{color:rgba(200,214,250,0.7) !important}
+html:not(.dark) .sidebar .iconbtn{color:rgba(214,224,252,0.8)}
+html:not(.dark) .sidebar .iconbtn:hover{background:rgba(255,255,255,0.12);color:#fff}
+html:not(.dark) .shell--collapsed .nav__title{background:rgba(190,205,255,0.18)}
+
+/* Mode léger : même teinte, opaque */
+html.perf-lite:not(.dark) .sidebar{background:linear-gradient(180deg,#34446f,#232d55) !important}

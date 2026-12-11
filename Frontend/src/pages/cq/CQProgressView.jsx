@@ -7,6 +7,20 @@ import { exportToXlsx } from "../admin/components/exportXlsx.js";
 import { ResponsiveContainer, ComposedChart, Bar, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from "recharts";
 import Select from "../../ui/Select.jsx";
 import ObjectivesProgress from "./ObjectivesProgress.jsx";
+import PeriodFilter from "../../components/PeriodFilter.jsx";
+import { localDate, periodRange } from "../../utils/period.mjs";
+
+const frDay = (d) => String(d || "").split("-").reverse().join("/");
+const PERIOD_MODES = ["month", "week", "day", "custom"];
+/** Période → paramètres API : un mois (endMonth) ou une plage (dateFrom / dateTo, AAAA-MM-JJ). */
+function periodParams(period) {
+  if (period.mode === "month") return { endMonth: period.anchor.slice(0, 7) };
+  const r = periodRange(period);
+  if (!r.dateFrom || !r.dateTo) return { endMonth: currentMonth() };
+  const dateFrom = localDate(new Date(r.dateFrom));
+  const dateTo = localDate(new Date(r.dateTo));
+  return dateFrom <= dateTo ? { dateFrom, dateTo, endMonth: dateTo.slice(0, 7) } : { endMonth: currentMonth() };
+}
 
 const MONTH_NAMES = ["Jan", "Fév", "Mar", "Avr", "Mai", "Juin", "Juil", "Août", "Sep", "Oct", "Nov", "Déc"];
 const monthLabel = (m) => { const [y, mm] = String(m || "").split("-"); return y ? `${MONTH_NAMES[Number(mm) - 1]} ${y.slice(2)}` : m; };
@@ -39,7 +53,11 @@ function GroupTable({ title, rows, firstCol }) {
  * Toutes les statistiques sont calculées par MOIS D'APPEL (et non de réalisation).
  */
 export default function CQProgressView() {
-  const [endMonth, setEndMonth] = useState(currentMonth());
+  const [period, setPeriod] = useState(() => ({ mode: "month", anchor: `${currentMonth()}-01` }));
+  const pp = useMemo(() => periodParams(period), [period]);
+  const endMonth = pp.endMonth;
+  const range = useMemo(() => (pp.dateFrom ? { dateFrom: pp.dateFrom, dateTo: pp.dateTo } : null), [pp]);
+  const periodText = range ? `du ${frDay(range.dateFrom)} au ${frDay(range.dateTo)}` : monthLabel(endMonth);
   const [months, setMonths] = useState(6);
   const [perim, setPerim] = useState({});
   const [groupBy, setGroupBy] = useState("cell");
@@ -47,7 +65,7 @@ export default function CQProgressView() {
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
-  const params = useMemo(() => ({ endMonth, months, ...perimeterParams(perim) }), [endMonth, months, perim]);
+  const params = useMemo(() => ({ ...pp, months, ...perimeterParams(perim) }), [pp, months, perim]);
   useEffect(() => {
     let m = true;
     setLoading(true); setErr("");
@@ -64,7 +82,7 @@ export default function CQProgressView() {
 
   function onExport() {
     const g = (rows, col) => rows.map((r) => ({ [col]: r.label, "Agents actifs": r.activeAgents, Réalisées: r.done, Attendues: r.expected, Restantes: r.remaining, "Couverture (%)": r.rate ?? "", "Taux d'évaluation (%)": r.evaluationRate ?? "" }));
-    exportToXlsx(`Avancement_CQ_${endMonth}.xlsx`, {
+    exportToXlsx(`Avancement_CQ_${range ? `${range.dateFrom}_${range.dateTo}` : endMonth}.xlsx`, {
       Tendance: trend.map((t) => ({ "Mois d'appel": t.month, Réalisées: t.done, Attendues: t.expected, Restantes: t.remaining, "Couverture (%)": t.rate ?? "", "Agents évalués": t.evaluatedAgents, "Agents actifs": t.activeAgents, "Taux d'évaluation (%)": t.evaluationRate ?? "" })),
       "Par cellule": g(data?.byCell || [], "Cellule"),
       "Par contrat": g(data?.byContract || [], "Contrat"),
@@ -80,7 +98,7 @@ export default function CQProgressView() {
 
       <div className="card filters-card" style={{ marginBottom: 12 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, alignItems: "end" }}>
-          <label className="label">Mois<input className="input" type="month" value={endMonth} onChange={(e) => e.target.value && setEndMonth(e.target.value)} /></label>
+          <div style={{ gridColumn: "1 / -1" }}><PeriodFilter value={period} onChange={setPeriod} modes={PERIOD_MODES} /></div>
           <label className="label">Tendance
             <Select className="input" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
               <option value={3}>3 mois</option><option value={6}>6 mois</option><option value={12}>12 mois</option>
@@ -90,7 +108,7 @@ export default function CQProgressView() {
         </div>
       </div>
 
-      <ObjectivesProgress month={endMonth} />
+      <ObjectivesProgress month={endMonth} range={range} />
 
       {err && <div className="card" style={{ padding: 12, color: "var(--danger)", background: "var(--danger-bg)", marginBottom: 12 }}>{err}</div>}
       {loading && !data && <div className="card" style={{ padding: 30, textAlign: "center", color: "var(--muted)" }}>Chargement…</div>}
@@ -98,7 +116,7 @@ export default function CQProgressView() {
       {data && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 16 }}>
-            <KpiCard title="Évaluations réalisées" value={cur.done ?? 0} detail={`Mois d'appel ${monthLabel(endMonth)}`} />
+            <KpiCard title="Évaluations réalisées" value={cur.done ?? 0} detail={`Appels ${periodText}`} />
             <KpiCard title="Évaluations restantes" value={cur.remaining ?? 0} detail={`${cur.expected ?? 0} attendues`} tone={(cur.remaining || 0) > 0 ? "warn" : "good"} />
             <KpiCard title="Taux de couverture" value={fmtRate(cur.rate)} tone={toneFor(cur.rate, 95, 70)} formula="Réalisées / attendues" />
             <KpiCard title="Taux d'évaluation" value={fmtRate(cur.evaluationRate)} tone={toneFor(cur.evaluationRate, 95, 70)} detail={`${cur.evaluatedAgents ?? 0} agents évalués / ${cur.activeAgents ?? 0} actifs`} formula="Agents évalués au moins une fois / agents actifs" />
@@ -131,7 +149,7 @@ export default function CQProgressView() {
           <div style={{ display: "grid", gap: 16 }}>
             <GroupTable title={groups[groupBy].title} rows={groups[groupBy].rows} firstCol={groups[groupBy].col} />
             <div className="card" style={{ padding: 0 }}>
-              <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: "0.9rem" }}>Résultats par évaluateur — {monthLabel(endMonth)}</div>
+              <div style={{ padding: "12px 16px", borderBottom: "1px solid var(--border)", fontWeight: 700, fontSize: "0.9rem" }}>Résultats par évaluateur — {periodText}</div>
               <div style={{ overflowX: "auto" }}>
                 <table className="data-table">
                   <thead><tr><th>Évaluateur</th><th>Rôle</th><th>Évaluations réalisées</th><th>Agents évalués</th><th>Part du volume</th></tr></thead>

@@ -52,3 +52,13 @@ test("validation automatique : requête sur les bons critères", async () => {
   assert.strictEqual(u.$set.validatedBySystem, true);
   assert.strictEqual(calls[1][2].$set.validatedBySystem, true);
 });
+
+test("contestation : qui peut contester selon l'évaluateur", () => {
+  const { canContestRole } = require("../utils/businessDays");
+  assert.equal(canContestRole("referent", "cq", false), true);
+  assert.equal(canContestRole("cdp", "formateur", false), false);
+  assert.equal(canContestRole("pilote", "cq", false), false);
+  assert.equal(canContestRole("pilote", "referent", false), true);
+  assert.equal(canContestRole("referent", "referent", true), true);
+  assert.equal(canContestRole("referent", "referent", false), false);
+});

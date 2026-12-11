@@ -11,6 +11,8 @@ import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianG
 import EditScoreModal from "./admin/components/EditScoreModal.jsx";
 import { useToast } from "../toast/ToastProvider.jsx";
 import { scoreBadgeClass, coachingState, coachingLabel, coachingBadgeClass, COACHING_REQUIRED_BELOW } from "../utils/evalMeta.js";
+import { Person } from "../components/grid/Avatar.jsx";
+import { ROLE_LABELS } from "../utils/evalMeta.js";
 
 // Rôles qui disposent de l'écran « Nouvelle évaluation » (ouverture d'une évaluation existante)
 const CAN_OPEN = ["cq", "formateur", "management", "superviseur", "referent", "cdp"];
@@ -176,7 +178,7 @@ export default function AgentPerformance({ role }) {
         ) : <p>Aucune évaluation pour cette sélection.</p>}
       </div>
       {!agent ? <div className="card" style={{ overflowX: "auto" }}><table className="data-table"><thead><tr><th>Agent</th><th>Cellule</th><th>Évaluations</th><th>Score moyen</th><th>Contestées</th><th>Coachings requis</th><th>Détail</th></tr></thead><tbody>
-        {byAgent.map((a) => <tr key={a.id}><td>{a.name}</td><td>{a.cell || "—"}</td><td>{a.count}</td><td><span className={scoreBadgeClass(a.avg)}>{a.avg.toFixed(1)} %</span></td><td>{a.contested}</td><td>{a.required ? <span className="badge badge--danger">{a.required}</span> : "0"}</td><td><button className="btn btn--ghost btn--sm" disabled={a.id === "deleted"} onClick={() => showAgent(a.id)}>Voir cet agent</button></td></tr>)}
+        {byAgent.map((a) => <tr key={a.id}><td><Person name={a.name} /></td><td>{a.cell ? <span className="badge badge--muted">{a.cell}</span> : "—"}</td><td>{a.count}</td><td><span className={scoreBadgeClass(a.avg)}>{a.avg.toFixed(1)} %</span></td><td>{a.contested}</td><td>{a.required ? <span className="badge badge--danger">{a.required}</span> : "0"}</td><td><button className="btn btn--ghost btn--sm" disabled={a.id === "deleted"} onClick={() => showAgent(a.id)}>Voir cet agent</button></td></tr>)}
         {!byAgent.length && <tr><td colSpan={7}>Aucun résultat.</td></tr>}
       </tbody></table></div>
       : <div className="card" style={{ overflowX: "auto" }}><table className="data-table agent-detail__table"><thead><tr><th>Date</th><th>Type</th><th>EPS</th><th>Évaluateur</th><th>Score</th><th>Coaching</th><th>Signature</th><th>Contestée</th><th></th></tr></thead><tbody>
@@ -184,7 +186,7 @@ export default function AgentPerformance({ role }) {
           <td>{fmtDay(s.evaluationDate || s.createdAt)}</td>
           <td><span className="badge badge--muted">{TYPE_LABEL[s.evaluationType] || "Standard"}</span></td>
           <td style={{ fontFamily: "monospace", fontSize: 12, maxWidth: 180, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }} title={s.eps || ""}>{s.eps || "—"}</td>
-          <td>{s.evaluatorName || s.evaluator?.name || "—"}</td>
+          <td><Person name={s.evaluatorName || s.evaluator?.name || "—"} sub={ROLE_LABELS[s.evaluatorRole || s.evaluator?.role] || ""} /></td>
           <td><span className={scoreBadgeClass(v)}>{v.toFixed(1)} %</span></td>
           <td onClick={(e) => e.stopPropagation()}>
             {cs ? <span className={coachingBadgeClass(cs)}>{coachingLabel(s)}</span> : <span className="muted">—</span>}

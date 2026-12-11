@@ -12,7 +12,7 @@ import Select from "../../ui/Select.jsx";
 import { exportToXlsx } from "../admin/components/exportXlsx.js";
 import { fetchAllPaged } from "../../utils/fetchAllPaged.js";
 import { isInCurrentEditCycle } from "../../utils/editCycle.js";
-import { isContestOpen, CONTESTABLE_EVALUATORS } from "../../utils/businessDays.js";
+import { isContestOpen, canContestRole } from "../../utils/businessDays.js";
 import { localDate } from "../../utils/period.mjs";
 import { toast } from "../../toast/toastBus.js";
 import usePersistentState from "../../hooks/usePersistentState.js";
@@ -64,7 +64,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
   const isMgmt = MANAGEMENT_LIKE.includes(role);
   const endpoint = isCq ? "/scores/mine" : "/scores";
   // « Nouvelle évaluation » : bouton de l'onglet Évaluations (besoins V3)
-  const canCreate = !readOnly && ["admin", "cq", "formateur", "management", "superviseur", "referent"].includes(role);
+  const canCreate = !readOnly && ["admin", "cq", "formateur", "management", "superviseur", "referent", "cdp"].includes(role);
   const openNew = () => {
     if (isCalib) { try { sessionStorage.removeItem("pending_calibration_prefill"); } catch { /* ignore */ } }
     window.dispatchEvent(new CustomEvent("kcq:navigate", { detail: { role: user.role || role, view: isCalib ? "calibration_new" : "new", editScoreId: "" } }));
@@ -164,8 +164,8 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
     return isOwn(s); // Management & rôles calqués : uniquement leurs propres évaluations
   };
   // Besoins V3 : 5 jours ouvrés après l'évaluation ; le chef de projet seul peut forcer au-delà
-  const canContest = (s) => !readOnly && (isMgmt || role === "cdp") && !isOwn(s) && !s.contested && !s.validatedBySystem && !s.calibrationSession
-    && CONTESTABLE_EVALUATORS.includes(s.evaluatorRole || s.evaluator?.role)
+  const canContest = (s) => !readOnly && (isMgmt || role === "cdp") && !s.contested && !s.validatedBySystem && !s.calibrationSession
+    && canContestRole(role, s.evaluatorRole || s.evaluator?.role, isOwn(s))
     && (role === "cdp" || isContestOpen(s.interactionDate || s.createdAt));
   const canCoach = (s) => !readOnly && role !== "supervision" && coachingState(s) === "required" && (isAdmin || isOwn(s));
 

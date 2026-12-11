@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from "react";
 import api from "../../api";
 import Ico from "../../ui/Ico.jsx";
 import AnimatedValue from "../../components/AnimatedValue.jsx";
+import { Person } from "../../components/grid/Avatar.jsx";
 
 const getUser = () => { try { return JSON.parse(localStorage.getItem("user") || "{}"); } catch { return {}; } };
 const fmtDate = (d) => (d ? new Date(d).toLocaleDateString("fr-FR", { day: "2-digit", month: "short", year: "numeric" }) : "—");
@@ -141,11 +142,11 @@ export default function ContestationsPage() {
               {!loading && filtered.map((s) => (
                 <tr key={s._id}>
                   <td style={{ whiteSpace: "nowrap" }}>{fmtDate(s.contestedAt || s.createdAt)}</td>
-                  <td style={{ whiteSpace: "nowrap" }}><div style={{ fontWeight: 650 }}>{s.pilotName || "—"}</div><div style={{ fontSize: "0.75rem", color: "var(--muted)" }}>{s.pilotCell}</div></td>
+                  <td style={{ whiteSpace: "nowrap" }}><Person name={s.pilotName || "—"} sub={s.pilotCell} /></td>
                   <td style={{ fontFamily: "var(--font-mono)", fontSize: "0.76rem", whiteSpace: "nowrap" }}>{s.eps || "—"}</td>
-                  <td style={{ whiteSpace: "nowrap" }}>{s.evaluatorName || "—"}</td>
+                  <td style={{ whiteSpace: "nowrap" }}><Person name={s.evaluatorName || "—"} sub={ROLE_LABEL[s.evaluatorRole || s.evaluator?.role] || ""} /></td>
                   <td><span className={`badge ${s.compliancePercent >= 80 ? "badge--success" : s.compliancePercent >= 50 ? "badge--warning" : "badge--danger"}`}>{pct(s.compliancePercent)}</span></td>
-                  <td style={{ whiteSpace: "nowrap" }}>{s.contestedBy?.name ? <>{s.contestedBy.name}<div style={{ fontSize: "0.72rem", color: "var(--muted)" }}>{ROLE_LABEL[s.contestedBy.role] || s.contestedBy.role}</div></> : "—"}</td>
+                  <td style={{ whiteSpace: "nowrap" }}>{s.contestedBy?.name ? <Person name={s.contestedBy.name} sub={ROLE_LABEL[s.contestedBy.role] || s.contestedBy.role} /> : "—"}</td>
                   <td style={{ minWidth: 240, maxWidth: 340, fontSize: "0.82rem", color: "var(--text-secondary)", lineHeight: 1.45 }}>{s.contestComment || "—"}</td>
                   <td><StatusBadge s={s} /></td>
                   <td style={{ minWidth: 180, maxWidth: 260, fontSize: "0.8rem" }}>

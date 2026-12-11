@@ -81,6 +81,9 @@ function computeScope(user, tokenUser, enforced) {
   if (role === "admin") mode = "all";
   else if (user && user.visibilityScope) mode = user.visibilityScope;
   else mode = (enforced ? ROLE_DEFAULT[role] : LEGACY_DEFAULT[role]) || "self";
+  // Référent technique : toujours toutes les évaluations des cellules qui lui sont affectées
+  // (quel que soit l'évaluateur) — un périmètre par agent (team / self / line) ne le réduit plus.
+  if (role === "referent" && ["self", "team", "line"].includes(mode)) mode = "pole";
   return {
     userId,
     role,

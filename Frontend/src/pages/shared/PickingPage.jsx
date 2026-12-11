@@ -7,6 +7,8 @@ import { exportToXlsx } from "../admin/components/exportXlsx.js";
 import { fetchComplete } from "../../utils/fetchComplete.js";
 import { localDate } from "../../utils/period.mjs";
 import { fmtDate, scorePercent, scoreBadgeClass, coachingState, coachingLabel, coachingBadgeClass, getCurrentUser, navigate, nonConformText } from "../../utils/evalMeta.js";
+import { Person } from "../../components/grid/Avatar.jsx";
+import { ROLE_LABELS } from "../../utils/evalMeta.js";
 
 // Rôles qui réalisent des pickings (mêmes droits que la création d'une évaluation)
 const WRITERS = ["cq", "formateur", "management", "superviseur", "referent", "cdp"];
@@ -81,9 +83,9 @@ export default function PickingPage() {
                 return (
                   <tr key={String(s._id)} className="is-clickable" tabIndex={0} onClick={() => setViewing(s)} onKeyDown={(e) => { if (e.key === "Enter") setViewing(s); }}>
                     <td>{fmtDate(s.createdAt)}</td>
-                    <td style={{ fontWeight: 600 }}>{s.pilotName || s.pilot?.name || "—"}</td>
+                    <td><Person name={s.pilotName || s.pilot?.name || "—"} /></td>
                     <td><span className="badge badge--muted">{s.pilotCell || s.pilot?.cell || s.cellAtEvaluation || "—"}</span></td>
-                    <td>{s.evaluatorName || s.evaluator?.name || "—"}</td>
+                    <td><Person name={s.evaluatorName || s.evaluator?.name || "—"} sub={ROLE_LABELS[s.evaluatorRole || s.evaluator?.role] || ""} /></td>
                     <td title={(s.epsList || []).join(", ")}><span className="badge badge--primary">{s.epsList?.length || 0} EPS</span> <span style={{ fontFamily: "monospace", fontSize: "0.75rem", color: "var(--muted)" }}>{(s.epsList || []).slice(0, 3).join(", ")}{(s.epsList || []).length > 3 ? "…" : ""}</span></td>
                     <td><span className={scoreBadgeClass(pct)}>{pct.toFixed(1)} %</span></td>
                     <td>{cs ? <span className={coachingBadgeClass(cs)}>{coachingLabel(s)}</span> : "—"}</td>

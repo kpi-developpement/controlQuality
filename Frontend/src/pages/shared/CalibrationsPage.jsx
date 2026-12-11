@@ -44,7 +44,7 @@ export default function CalibrationsPage() {
 function AlignmentView() {
   const user = getCurrentUser();
   const role = user?.role || "";
-  const canCreate = ["admin", "cq", "formateur", "management", "superviseur", "referent"].includes(role);
+  const canCreate = ["admin", "cq", "formateur", "management", "superviseur", "referent", "cdp"].includes(role);
   const endpoint = ["cq", "formateur"].includes(role) ? "/scores/mine" : "/scores";
   const [ym, setYm] = useState(curYM());
   const [direction, setDirection] = useState("");

@@ -4,6 +4,7 @@ import Ico from "../../ui/Ico.jsx";
 import Select from "../../ui/Select.jsx";
 import AnimatedValue from "../../components/AnimatedValue.jsx";
 import { fetchAllPaged } from "../../utils/fetchAllPaged.js";
+import { Person } from "../../components/grid/Avatar.jsx";
 
 const getUser = () => { try { return JSON.parse(localStorage.getItem("user") || "{}"); } catch { return {}; } };
 const idOf = (v) => String(v?._id || v || "");
@@ -180,7 +181,7 @@ export default function TeamPage() {
                 const avg = avgOf(st);
                 return (
                   <tr key={p._id}>
-                    <td><div style={{ fontWeight: 650 }}>{p.name}</div><div style={{ fontSize: "0.74rem", color: "var(--muted)" }}>{p.email}</div></td>
+                    <td><Person name={p.name} sub={p.email} /></td>
                     <td style={{ minWidth: 200 }}>
                       {canEditCell ? (
                         <Select className="input" value={p.cell || ""} disabled={busy === `cell-${p._id}`} onChange={(e) => changeCell(p, e.target.value)}>

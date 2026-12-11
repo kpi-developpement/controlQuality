@@ -4,6 +4,7 @@ import Ico from "../../ui/Ico.jsx";
 import { OBJ_ACTIVITIES, OBJ_GROUPS } from "../admin/ObjectivesEditor.jsx";
 
 const MONTHS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+const frDay = (d) => String(d || "").split("-").reverse().join("/");
 const monthText = (m) => { const [y, mm] = String(m || "").split("-"); return y ? `${MONTHS[Number(mm) - 1]} ${y}` : ""; };
 const toneOf = (rate) => (rate === null ? "var(--muted)" : rate >= 100 ? "#16a34a" : rate >= 60 ? "#ea7a0c" : "#dc2626");
 
@@ -23,7 +24,7 @@ function Progress({ v }) {
  * Avancement des tâches par rapport aux objectifs fixés par cellule (Paramètres qualité).
  * Comptage par date de réalisation du mois choisi.
  */
-export default function ObjectivesProgress({ month }) {
+export default function ObjectivesProgress({ month, range = null }) {
   const [data, setData] = useState(null);
   const [err, setErr] = useState("");
   const [group, setGroup] = useState("");
@@ -31,11 +32,11 @@ export default function ObjectivesProgress({ month }) {
   useEffect(() => {
     let alive = true;
     setErr("");
-    api.get("/kpi/objectives-progress", { params: { month } })
+    api.get("/kpi/objectives-progress", { params: { month, ...(range || {}) } })
       .then((r) => { if (!alive) return; setData(r.data); setGroup((g) => g || r.data?.myGroup || "cq"); })
       .catch((e) => alive && setErr(e?.response?.data?.message || "Chargement des objectifs impossible."));
     return () => { alive = false; };
-  }, [month]);
+  }, [month, range?.dateFrom, range?.dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows = data?.rows || [];
   const g = group || "cq";
@@ -56,7 +57,7 @@ export default function ObjectivesProgress({ month }) {
     <div className="card" style={{ padding: 16 }}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>
         <div>
-          <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}><Ico n="target" /> Objectifs {OBJ_GROUPS.find((x) => x.key === g)?.label || ""} — {monthText(data?.month || month)}</h3>
+          <h3 style={{ margin: 0, display: "flex", alignItems: "center", gap: 8 }}><Ico n="target" /> Objectifs {OBJ_GROUPS.find((x) => x.key === g)?.label || ""} — {range ? `du ${frDay(range.dateFrom)} au ${frDay(range.dateTo)}` : monthText(data?.month || month)}</h3>
           <div className="muted" style={{ fontSize: 13 }}>
             {lockedGroup ? "Vue commune à tous les utilisateurs de votre rôle" : "Vue par population"}
             {lockedGroup && ["referent", "management"].includes(g) ? ", limitée à vos cellules affectées" : ""}.

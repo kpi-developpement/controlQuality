@@ -19,6 +19,19 @@ export function isContestOpen(evaluatedAt, now = new Date()) {
   return !!end && now <= end;
 }
 
+/**
+ * Qui peut contester (même règle que le backend) :
+ *  - CQ / Formateur : seul le référent technique ;
+ *  - Référent technique : le pilote évalué, ou le référent évaluateur lui-même ;
+ *  - Superviseur : le pilote, ou l'encadrement (hors l'évaluateur).
+ */
+export function canContestRole(role, evaluatorRole, isOwn) {
+  if (["cq", "formateur"].includes(evaluatorRole)) return role === "referent";
+  if (evaluatorRole === "referent") return role === "pilote" || (role === "referent" && !!isOwn);
+  if (evaluatorRole === "superviseur") return role === "pilote" || (["management", "superviseur", "referent", "cdp"].includes(role) && !isOwn);
+  return false;
+}
+
 /** Évaluateurs dont les évaluations sont contestables. */
 export const CONTESTABLE_EVALUATORS = ["cq", "formateur", "referent", "superviseur"];
 /** Évaluateurs dont le pilote peut lui-même contester les évaluations. */

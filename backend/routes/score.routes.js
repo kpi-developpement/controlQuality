@@ -36,7 +36,7 @@ const { PRODUCTION_TYPES, normalizeType, normalizeDirection, parseTypes, typeCla
 const { getScope, pilotScopeClause, andClause, isPilotInScope, perimeterUserIds } = require("../utils/scope");
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const { isContestOpen } = require("../utils/businessDays");
+const { isContestOpen, canContestRole } = require("../utils/businessDays");
 const { sendMailLater } = require("../utils/mailer");
 const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -2066,8 +2066,13 @@ router.post(
       if (["referent", "superviseur"].includes(evRole)) flow = "supervisor";
       else if (["cq", "formateur"].includes(evRole)) flow = "cq";
       else return res.status(400).json({ message: "Seules les évaluations d'un CQ, d'un formateur, d'un référent technique ou d'un superviseur peuvent être contestées." });
-      if (role === "pilote" && flow !== "supervisor") {
-        return res.status(403).json({ message: "Les évaluations réalisées par un CQ sont contestées par votre encadrement." });
+      if (!canContestRole(role, evRole, evaluatorId === currentUserId)) {
+        const why = ["cq", "formateur"].includes(evRole)
+          ? "Les évaluations d'un CQ ou d'un formateur ne peuvent être contestées que par le référent technique."
+          : evRole === "referent"
+            ? "Une évaluation de référent technique ne peut être contestée que par le pilote évalué ou par le référent qui l'a réalisée."
+            : "Vous ne pouvez pas contester cette évaluation.";
+        return res.status(403).json({ message: why, code: "CONTEST_ROLE" });
       }
 
       // Superviseur chargé de la revue : celui du pilote, à défaut celui du référent évaluateur

@@ -110,6 +110,31 @@ function expectedFor(agents, months, resolve) {
   return total;
 }
 
+/** Plage de jours (dateFrom / dateTo au format AAAA-MM-JJ) ; null si absente ou invalide. */
+const YMD = /^\d{4}-\d{2}-\d{2}$/;
+function parseDayRange(q) {
+  const a = String(q.dateFrom || "").slice(0, 10);
+  const b = String(q.dateTo || "").slice(0, 10);
+  if (!YMD.test(a) || !YMD.test(b) || a > b) return null;
+  const from = new Date(`${a}T00:00:00.000Z`);
+  const to = new Date(`${b}T23:59:59.999Z`);
+  if (!Number.isFinite(from.getTime()) || !Number.isFinite(to.getTime()) || to - from > 731 * 864e5) return null;
+  return { from, to, dateFrom: a, dateTo: b };
+}
+/** Part de chaque mois couverte par la plage (jours couverts / jours du mois) : objectif proratisé. */
+function monthFractions(from, to) {
+  const day = (d) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  return K.monthsBetween(from, to).map((m) => {
+    const [y, mm] = m.split("-").map(Number);
+    const ms = new Date(Date.UTC(y, mm - 1, 1));
+    const me = new Date(Date.UTC(y, mm, 0, 23, 59, 59, 999));
+    const s = from > ms ? from : ms;
+    const e = to < me ? to : me;
+    const days = Math.round((day(e) - day(s)) / 864e5) + 1;
+    return { month: m, f: days / new Date(Date.UTC(y, mm, 0)).getUTCDate() };
+  });
+}
+
 function handle(res, err, label) {
   if (err && err.status) return res.status(err.status).json({ message: err.message });
   console.error(label, err);
@@ -439,17 +464,25 @@ router.get("/breakdown", permit(...INDICATOR_READERS), async (req, res) => {
 router.get("/cq-progress", permit(...READERS), async (req, res) => {
   try {
     const now = new Date();
-    const endMonth = /^\d{4}-\d{2}$/.test(String(req.query.endMonth || "")) ? String(req.query.endMonth) : K.monthKey(now);
+    // Période : un mois (endMonth) ou une plage de dates (dateFrom / dateTo, objectif proratisé)
+    const range = parseDayRange(req.query);
+    const endMonth = range ? K.monthKey(range.to) : /^\d{4}-\d{2}$/.test(String(req.query.endMonth || "")) ? String(req.query.endMonth) : K.monthKey(now);
     const n = Math.min(12, Math.max(1, parseInt(req.query.months || "6", 10) || 6));
     const [ey, em] = endMonth.split("-").map(Number);
     const to = new Date(Date.UTC(ey, em, 0, 23, 59, 59, 999));
-    const from = new Date(Date.UTC(ey, em - n, 1));
-    const months = K.monthsBetween(from, to);
+    const trendFrom = new Date(Date.UTC(ey, em - n, 1));
+    const from = range && range.from < trendFrom ? range.from : trendFrom;
+    const months = K.monthsBetween(trendFrom, to);
+    const fracs = range ? monthFractions(range.from, range.to) : [{ month: endMonth, f: 1 }];
     const settings = await getSettings();
     const pop = await resolvePopulation(req);
 
     const scores = await loadScores({ from, to }, pop, req.query, "pilot evaluator callDate createdAt evaluationType");
-    const resolve = await targetResolver(months, settings.evaluationTargetPerAgentPerMonth);
+    const resolve = await targetResolver([...new Set([...months, ...fracs.map((x) => x.month)])], settings.evaluationTargetPerAgentPerMonth);
+    const expectedCur = (agents) => Math.round(agents.reduce((t, a) => t + fracs.reduce((u, x) => u + resolve(a, x.month) * x.f, 0), 0));
+    const inCur = range
+      ? (s) => { const d = new Date(K.callRefDate(s)); return d >= range.from && d <= range.to; }
+      : (s) => K.callMonth(s) === endMonth;
     const agentById = new Map(pop.agents.map((a) => [String(a._id), a]));
     const inPop = scores.filter((s) => agentById.has(String(s.pilot)));
 
@@ -465,8 +498,11 @@ router.get("/cq-progress", permit(...READERS), async (req, res) => {
         evaluationRate: K.rate(evaluated, pop.agents.length),
       };
     });
-    const current = trend[trend.length - 1];
-    const curScores = inPop.filter((s) => K.callMonth(s) === endMonth);
+    const curScores = inPop.filter(inCur);
+    const curEvaluated = new Set(curScores.map((s) => String(s.pilot))).size;
+    const current = range
+      ? { ...K.coverage({ done: curScores.length, expected: expectedCur(pop.agents) }), evaluatedAgents: curEvaluated, activeAgents: pop.agents.length, evaluationRate: K.rate(curEvaluated, pop.agents.length) }
+      : trend[trend.length - 1];
 
     // Par cellule / projet / contrat
     const groupAgents = (field) => {
@@ -485,7 +521,7 @@ router.get("/cq-progress", permit(...READERS), async (req, res) => {
         key: g.key,
         label: g.label,
         activeAgents: g.agents.length,
-        ...K.coverage({ done: g.done, expected: expectedFor(g.agents, [endMonth], resolve) }),
+        ...K.coverage({ done: g.done, expected: expectedCur(g.agents) }),
         evaluatedAgents: g.evaluated.size,
         evaluationRate: K.rate(g.evaluated.size, g.agents.length),
       })).sort((a, b) => String(a.label).localeCompare(String(b.label)));
@@ -509,6 +545,7 @@ router.get("/cq-progress", permit(...READERS), async (req, res) => {
     res.json({
       endMonth,
       months,
+      range: range ? { dateFrom: range.dateFrom, dateTo: range.dateTo } : null,
       dateBasis: "call",
       current: { ...current, month: endMonth },
       trend,
@@ -539,9 +576,13 @@ router.get("/objectives-progress", permit(...READERS), async (req, res) => {
   try {
     const now = new Date();
     const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(String(req.query.month || "")) ? String(req.query.month) : K.monthKey(now);
+    const range = parseDayRange(req.query);
     const [y, m] = month.split("-").map(Number);
-    const from = new Date(Date.UTC(y, m - 1, 1));
-    const to = new Date(Date.UTC(y, m, 0, 23, 59, 59, 999));
+    const from = range ? range.from : new Date(Date.UTC(y, m - 1, 1));
+    const to = range ? range.to : new Date(Date.UTC(y, m, 0, 23, 59, 59, 999));
+    // Plage de dates : objectif mensuel proratisé au nombre de jours couverts
+    const factor = range ? monthFractions(range.from, range.to).reduce((t, x) => t + x.f, 0) : 1;
+    const rangeOut = range ? { dateFrom: range.dateFrom, dateTo: range.dateTo } : null;
     const me = String(req.user.id || req.user._id);
 
     const scope = await getScope(req);
@@ -554,7 +595,7 @@ router.get("/objectives-progress", permit(...READERS), async (req, res) => {
       objectives = objectives.filter((o) => matchesScopeFields(scope, { cell: o.cell, contract: o.contract }));
     }
     const cells = objectives.map((o) => o.cell);
-    if (!cells.length) return res.json({ month, myGroup: GROUP_OF_ROLE[req.user.role] || "", rows: [] });
+    if (!cells.length) return res.json({ month, range: rangeOut, myGroup: GROUP_OF_ROLE[req.user.role] || "", rows: [] });
 
     const pilots = await User.find({ role: "pilote", cell: { $in: cells } }).select("_id cell active").lean();
     const cellOfPilot = new Map(pilots.map((p) => [String(p._id), p.cell]));
@@ -592,18 +633,18 @@ router.get("/objectives-progress", permit(...READERS), async (req, res) => {
       for (const g of QualityObjective.GROUPS) {
         groups[g] = {};
         for (const a of QualityObjective.ACTIVITIES) {
-          const target = Number(o[g]?.[a] || 0) * mult;
+          const target = Math.round(Number(o[g]?.[a] || 0) * mult * factor);
           const d = done.get(o.cell)[g][a];
           groups[g][a] = { target, done: d.done, mine: d.mine, rate: target ? Math.round((d.done / target) * 1000) / 10 : null };
         }
       }
       return { cell: o.cell, contract: o.contract || "", base: "agent", perAgent: Object.fromEntries(QualityObjective.GROUPS.map((g) => [g, o[g] || {}])), activeAgents: activeAgents[o.cell] || 0, groups };
     });
-    res.json({ month, myGroup: GROUP_OF_ROLE[req.user.role] || "", rows });
+    res.json({ month, range: rangeOut, myGroup: GROUP_OF_ROLE[req.user.role] || "", rows });
   } catch (err) {
     handle(res, err, "GET /kpi/objectives-progress error:");
   }
 });
 
 module.exports = router;
-module.exports._test = { resolvePeriod, callRangeClause, targetResolver, expectedFor };
+module.exports._test = { resolvePeriod, callRangeClause, targetResolver, expectedFor, parseDayRange, monthFractions };

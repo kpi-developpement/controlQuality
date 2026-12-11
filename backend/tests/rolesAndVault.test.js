@@ -32,8 +32,10 @@ test("Périmètres par défaut : CDP = contrat, Superviseur / RT = pôle", () =>
   assert.equal(computeScope({ role: "cdp", contract: "Bytel" }, null, true).mode, "contract");
   assert.equal(computeScope({ role: "superviseur" }, null, true).mode, "pole");
   assert.equal(computeScope({ role: "referent" }, null, false).mode, "pole");
-  // un périmètre explicite saisi par l'admin reste prioritaire
-  assert.equal(computeScope({ role: "referent", visibilityScope: "team" }, null, true).mode, "team");
+  // un périmètre explicite saisi par l'admin reste prioritaire…
+  assert.equal(computeScope({ role: "referent", visibilityScope: "cell" }, null, true).mode, "cell");
+  // …mais le RT voit toujours toutes les évaluations de ses cellules (jamais réduit à ses agents)
+  assert.equal(computeScope({ role: "referent", visibilityScope: "team" }, null, true).mode, "pole");
 });
 
 test("Pôle : toutes les cellules des activités affectées, refus si aucune", () => {

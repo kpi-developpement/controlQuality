@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from "react";
 import api from "../../api";
 import PageHeader from "../../components/PageHeader.jsx";
 import MultiSelect from "../../components/MultiSelect.jsx";
+import { Person } from "../../components/grid/Avatar.jsx";
 
 import CoachingFilters from "../../components/CoachingFilters.jsx";
 import { initialCoachingFilters, coachingParams } from "../../utils/coachingFilters.js";
@@ -146,7 +147,7 @@ export default function CQCoaching() {
                 return (
                   <tr key={c._id}>
                     <td style={{ fontSize: "0.85rem" }}>{fmtDate(c.createdAt)}</td>
-                    <td style={{ fontWeight: 600 }}>{pilot}</td><td>{c.pilot?.cell || c.score?.pilot?.cell || "—"}</td>
+                    <td><Person name={pilot} /></td><td>{(c.pilot?.cell || c.score?.pilot?.cell) ? <span className="badge badge--muted">{c.pilot?.cell || c.score?.pilot?.cell}</span> : "—"}</td>
                     <td style={{ fontSize: "0.85rem", maxWidth: 240 }}>{c.subject || (c.score?.eps ? <span style={{ color: "var(--muted)" }}>Évaluation {c.score.eps} ({fmtDate(c.score?.createdAt)})</span> : "—")}</td>
                     <td>
                       <Select className="input" value={c.status} onChange={(e) => handleStatusChange(c._id, e.target.value)} style={{ padding: "3px 8px", fontSize: "0.8rem", width: 120 }}>

@@ -2,6 +2,8 @@ import AnimatedValue from "../../components/AnimatedValue.jsx";
 import React, { useEffect, useMemo, useState, useRef } from "react";
 import api from "../../api";
 import { exportToXlsx } from "./components/exportXlsx.js";
+import { Person } from "../../components/grid/Avatar.jsx";
+import { ROLE_LABELS } from "../../utils/evalMeta.js";
 
 import CoachingFilters from "../../components/CoachingFilters.jsx";
 import { initialCoachingFilters, coachingParams } from "../../utils/coachingFilters.js";
@@ -140,9 +142,9 @@ export default function CoachingView({ readOnly = false }) {
                 return (
                   <tr key={c._id}>
                     <td style={{ fontSize: "0.82rem" }}>{fmtFull(c.createdAt)}</td>
-                    <td style={{ fontWeight: 600 }}>{c.coach?.name || "—"}</td>
-                    <td style={{ fontWeight: 600 }}>{c.pilot?.name || c.score?.pilot?.name || "—"}</td>
-                    <td>{c.pilot?.cell || c.score?.pilot?.cell || "—"}</td>
+                    <td><Person name={c.coach?.name || "—"} sub={ROLE_LABELS[c.coach?.role] || ""} /></td>
+                    <td><Person name={c.pilot?.name || c.score?.pilot?.name || "—"} sub={c.pilot?.cell || c.score?.pilot?.cell || ""} /></td>
+                    <td>{(c.pilot?.cell || c.score?.pilot?.cell) ? <span className="badge badge--muted">{c.pilot?.cell || c.score?.pilot?.cell}</span> : "—"}</td>
                     <td style={{ maxWidth: 220 }}>{c.subject || (c.score?.eps ? <span style={{ color: "var(--muted)" }}>Évaluation {c.score.eps}</span> : "—")}</td>
                     <td>
                       <span className={`badge ${c.status === "done" ? "badge--success" : c.status === "in_progress" ? "badge--primary" : "badge--warning"}`}>
