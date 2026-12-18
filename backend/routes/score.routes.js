@@ -37,6 +37,7 @@ const { getScope, pilotScopeClause, andClause, isPilotInScope, perimeterUserIds 
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const { isContestOpen, canContestRole } = require("../utils/businessDays");
+const EDIT_WINDOW_MS = 48 * 3600 * 1000; // fenêtre de modification après l'évaluation
 const { sendMailLater } = require("../utils/mailer");
 const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -56,6 +57,13 @@ async function applyOrangeFilters(q, query, req, { defaultTypes = null } = {}) {
   if (code) andClause(q, { closureCode: new RegExp(escapeRx(code), "i") });
   const dir = normalizeDirection(query.callDirection);
   if (dir) andClause(q, { callDirection: dir });
+  // Recherche libre : dossier (EPS, y compris pickings multi-EPS) ou nom de l'agent / de l'évaluateur
+  const free = String(query.q || "").trim().slice(0, 80);
+  if (free.length >= 2) {
+    const rx = new RegExp(escapeRx(free), "i");
+    const people = await User.distinct("_id", { name: rx });
+    andClause(q, { $or: [{ eps: rx }, { epsList: rx }, { pilot: { $in: people } }, { evaluator: { $in: people } }] });
+  }
   const csv = (x) => String(x || "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, 200);
   // Contrat / projet / cellule : règle commune à toutes les pages (voir utils/scope.js)
   const perimIds = await perimeterUserIds(query);
@@ -153,17 +161,21 @@ const COACHING_REQUIRED_BELOW = 70;
  * Calculé sur l'ensemble filtré (pas seulement la page), plafonné à 20 000 lignes.
  */
 async function buildListSummary(q) {
-  const rows = await Score.find(q).select("items gridId contested pickingPrime pilotValidated validatedBySystem evaluationType").limit(20000).lean();
+  const rows = await Score.find(q).select("_id items gridId contested pickingPrime pilotValidated validatedBySystem evaluationType").limit(20000).lean();
   const gridIds = [...new Set(rows.map((r) => (r.gridId ? String(r.gridId) : "")).filter(Boolean))];
   const grids = gridIds.length ? await Grid.find({ _id: { $in: gridIds } }).lean() : [];
   const byId = new Map(grids.map((g) => [String(g._id), g]));
   let sum = 0, n = 0, contested = 0, prime = 0, signed = 0, below = 0;
   const buckets = [0, 0, 0];
+  const belowIds = [];
   for (const r of rows) {
     const pct = Number(computeCompliancePercent(r, byId.get(String(r.gridId)) || null));
     if (Number.isFinite(pct)) {
       sum += pct; n += 1;
-      if (pct < COACHING_REQUIRED_BELOW) below += 1;
+      if (pct < COACHING_REQUIRED_BELOW) {
+        below += 1;
+        if ((r.evaluationType || "standard") !== "calibration") belowIds.push(r._id);
+      }
       buckets[pct < 50 ? 0 : pct < 80 ? 1 : 2] += 1;
     }
     if (r.contested) contested += 1;
@@ -171,7 +183,12 @@ async function buildListSummary(q) {
     if (r.pilotValidated || r.validatedBySystem) signed += 1;
   }
   const total = rows.length;
+  // En attente de coaching : sous le seuil (70 %) et aucun coaching créé
+  const Coaching = require("../models/Coaching");
+  const coached = belowIds.length ? new Set((await Coaching.distinct("score", { score: { $in: belowIds } })).map(String)) : new Set();
+  const awaitingCoaching = belowIds.filter((id) => !coached.has(String(id))).length;
   return {
+    awaitingCoaching,
     total,
     avgScore: n ? Math.round((sum / n) * 10) / 10 : null,
     contested, contestRate: total ? Math.round((contested / total) * 1000) / 10 : 0,
@@ -1803,29 +1820,13 @@ router.patch(
         }
       }
 
-      // Restrict edits to current cycle (15 → 14 du mois suivant) based on evaluation creation date
+      // Modification possible pendant 48 h après l'évaluation (l'admin et la réévaluation CQ ne sont pas limités)
       if (!isAdmin && !allowCqReeval) {
-        const baseDate = score.createdAt || new Date();
-        const d = new Date(baseDate);
-        const now = new Date();
-
-        // Le cycle courant démarre le 15 du mois courant si on est >= 15,
-        // sinon le 15 du mois précédent.
-        const cycleStart = (ref) => {
-          const x = new Date(ref);
-          if (x.getDate() >= 15) {
-            return new Date(x.getFullYear(), x.getMonth(), 15, 0, 0, 0, 0);
-          }
-          return new Date(x.getFullYear(), x.getMonth() - 1, 15, 0, 0, 0, 0);
-        };
-
-        const startNow = cycleStart(now);
-        const endNow = new Date(startNow.getFullYear(), startNow.getMonth() + 1, 15, 0, 0, 0, 0); // 15 du mois suivant, exclusif
-
-        if (d < startNow || d >= endNow) {
+        const created = new Date(score.createdAt || Date.now());
+        if (Date.now() - created.getTime() > EDIT_WINDOW_MS) {
           return res.status(403).json({
-            message: "Modification autorisée uniquement sur le cycle en cours (du 15 au 14 du mois suivant).",
-            code: "EDIT_CYCLE_LOCK",
+            message: "Modification autorisée uniquement pendant 48 h après l'évaluation.",
+            code: "EDIT_WINDOW_LOCK",
           });
         }
       }

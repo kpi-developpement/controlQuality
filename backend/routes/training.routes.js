@@ -179,14 +179,26 @@ router.get("/stats/global", permit("admin", "formateur"), async (req, res) => {
 const { quizAttemptInfo: myAttemptInfo } = require("../utils/evalRules");
 const isTrainingManager = (req) => ["admin", "formateur"].includes(req.user.role);
 
+const strList = (v) => (Array.isArray(v) ? [...new Set(v.map((x) => String(x || "").trim()).filter(Boolean))].slice(0, 200) : []);
+const kindOf = (v) => (["formation", "quiz"].includes(v) ? v : "");
+/** Image de couverture : data URL image uniquement, 1,5 Mo max. */
+function coverOf(v) {
+  const s = String(v || "");
+  if (!s) return "";
+  if (!/^data:image\/(png|jpe?g|webp);base64,/.test(s) || s.length > 1_500_000) return null;
+  return s;
+}
+
 /** GET /training — User: list visible trainings */
 router.get("/", async (req, res) => {
   try {
     const userId = req.user.id || req.user._id;
     const role = req.user.role;
     const User = require("../models/User");
-    const me = await User.findById(userId).select("cell").lean();
+    const me = await User.findById(userId).select("cell contract project").lean();
     const myCell = me?.cell || "";
+    const myContract = me?.contract || "";
+    const myProject = me?.project || "";
 
     const q = {
       active: { $ne: false },
@@ -195,9 +207,13 @@ router.get("/", async (req, res) => {
           { $or: [{ roles: { $size: 0 } }, { roles: { $exists: false } }] },
           { $or: [{ targetCells: { $size: 0 } }, { targetCells: { $exists: false } }] },
           { $or: [{ targetUsers: { $size: 0 } }, { targetUsers: { $exists: false } }] },
+          { $or: [{ targetContracts: { $size: 0 } }, { targetContracts: { $exists: false } }] },
+          { $or: [{ targetProjects: { $size: 0 } }, { targetProjects: { $exists: false } }] },
         ]},
         { roles: role },
         ...(myCell ? [{ targetCells: myCell }] : []),
+        ...(myContract ? [{ targetContracts: myContract }] : []),
+        ...(myProject ? [{ targetProjects: myProject }] : []),
         { targetUsers: userId },
       ],
     };
@@ -223,8 +239,12 @@ router.post("/", permit("admin", "formateur"), async (req, res) => {
     if (timeLimitMinutes === undefined) return res.status(400).json({ message: "Délai de passation invalide (0 à 600 minutes)." });
     const dueDate = parseDueDate(req.body.dueDate);
     if (dueDate === undefined) return res.status(400).json({ message: "Date d'échéance invalide." });
+    const coverImage = coverOf(req.body.coverImage);
+    if (coverImage === null) return res.status(400).json({ message: "Image invalide (PNG, JPEG ou WebP, 1,5 Mo max)." });
 
     const t = await Training.create({
+      kind: kindOf(req.body.kind), coverImage,
+      targetContracts: strList(req.body.targetContracts), targetProjects: strList(req.body.targetProjects),
       title: title.trim(), description: description || "", pdfUrl: pdfUrl || "", pdfData: pdfData || "",
       videoUrl: videoUrl || "", category: category || "",
       fileUrl: uploadedPath(fileUrl), fileName: String(fileName || "").slice(0, 200), fileType: ["pdf", "ppt"].includes(fileType) ? fileType : "",
@@ -295,6 +315,14 @@ router.patch("/:id", permit("admin", "formateur"), async (req, res) => {
     if (roles !== undefined) update.roles = Array.isArray(roles) ? roles : [];
     if (targetCells !== undefined) update.targetCells = Array.isArray(targetCells) ? targetCells : [];
     if (targetUsers !== undefined) update.targetUsers = Array.isArray(targetUsers) ? targetUsers : [];
+    if (req.body.targetContracts !== undefined) update.targetContracts = strList(req.body.targetContracts);
+    if (req.body.targetProjects !== undefined) update.targetProjects = strList(req.body.targetProjects);
+    if (req.body.kind !== undefined) update.kind = kindOf(req.body.kind);
+    if (req.body.coverImage !== undefined) {
+      const cover = coverOf(req.body.coverImage);
+      if (cover === null) return res.status(400).json({ message: "Image invalide (PNG, JPEG ou WebP, 1,5 Mo max)." });
+      update.coverImage = cover;
+    }
     if (questions !== undefined) update.questions = Array.isArray(questions) ? questions : [];
     if (active !== undefined) update.active = !!active;
     if (allowMultipleAttempts !== undefined) update.allowMultipleAttempts = !!allowMultipleAttempts;

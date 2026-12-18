@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useState, useRef } from "react";
 import api from "../../api";
 import { exportToXlsx } from "./components/exportXlsx.js";
 import { Person } from "../../components/grid/Avatar.jsx";
-import { ROLE_LABELS } from "../../utils/evalMeta.js";
+import { ROLE_LABELS, PRODUCTION_TYPES_CSV } from "../../utils/evalMeta.js";
 
 import CoachingFilters from "../../components/CoachingFilters.jsx";
 import { initialCoachingFilters, coachingParams } from "../../utils/coachingFilters.js";
@@ -79,6 +79,19 @@ export default function CoachingView({ readOnly = false }) {
 
   const kpis = summary || { open: 0, inProgress: 0, done: 0, overdue: 0, ackPending: 0, ackDone: 0 };
 
+  // En attente de coaching : évaluations sous 70 % sans coaching (mêmes cellule / agents / période)
+  const [awaiting, setAwaiting] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const p = coachingParams(filters);
+    const t = setTimeout(() => {
+      api.get("/scores", { params: { cell: p.cell || undefined, pilotId: p.pilotId || undefined, dateFrom: p.coachingDateFrom, dateTo: p.coachingDateTo, evaluationType: PRODUCTION_TYPES_CSV, summary: 1, page: 1, limit: 10 } })
+        .then((r) => alive && setAwaiting(r.data?.summary?.awaitingCoaching ?? null))
+        .catch(() => alive && setAwaiting(null));
+    }, 300);
+    return () => { alive = false; clearTimeout(t); };
+  }, [filters]);
+
   return (
     <div className="page">
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 16 }}>
@@ -111,8 +124,9 @@ export default function CoachingView({ readOnly = false }) {
           { l: "En retard", v: kpis.overdue, c: "var(--danger)" },
           { l: "Validés agent", v: kpis.ackDone, c: "var(--success)" },
           { l: "En attente validation", v: kpis.ackPending, c: "var(--warning)" },
+          ...(awaiting === null ? [] : [{ l: "En attente de coaching", v: awaiting, c: "var(--danger)", title: "Évaluations sous 70 % sans coaching créé" }]),
         ].map((k) => (
-          <div key={k.l} className="card mini-stat" style={{ "--c": k.c }}>
+          <div key={k.l} className="card mini-stat" style={{ "--c": k.c }} title={k.title}>
             <div className="mini-stat__label">{k.l}</div>
             <div className="mini-stat__value"><AnimatedValue value={k.v ?? 0} /></div>
           </div>

@@ -13,6 +13,30 @@ const uid = () => Math.random().toString(36).slice(2);
 const fileHref = (u) => (u && u.startsWith("/uploads/") ? `${BACKEND_ORIGIN}${u}` : u);
 const fmtClock = (ms) => { const t = Math.max(0, Math.ceil(ms / 1000)); return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
 
+/** Nature d'un contenu : champ « kind », sinon déduite (anciens contenus : questions = quiz). */
+const kindOfTraining = (t) => (t?.kind === "quiz" || t?.kind === "formation" ? t.kind : (t?.questions || []).length > 0 ? "quiz" : "formation");
+
+/** Image de couverture : redimensionnée (1200 px max) et compressée en JPEG. */
+function compressImage(file, max = 1200) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = reject;
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = reject;
+      img.onload = () => {
+        const k = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.82));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 export default function TrainingPage() {
   const [tab, setTab] = useState("list"); // list (formations), quiz, history, stats
   const [trainings, setTrainings] = useState([]);
@@ -24,7 +48,7 @@ export default function TrainingPage() {
   const [submitting, setSubmitting] = useState(false);
   const [creating, setCreating] = useState(false);
   const [editing, setEditing] = useState(null); // training to edit
-  const [form, setForm] = useState({ title: "", description: "", pdfUrl: "", videoUrl: "", category: "", roles: [], targetCells: [], targetUsers: [], questions: [], allowMultipleAttempts: true, passThreshold: 80, dueDate: "", fileUrl: "", fileName: "", fileType: "", timeLimitMinutes: 0 });
+  const [form, setForm] = useState({ title: "", description: "", pdfUrl: "", videoUrl: "", category: "", roles: [], targetCells: [], targetUsers: [], targetContracts: [], targetProjects: [], coverImage: "", kind: "formation", questions: [], allowMultipleAttempts: true, passThreshold: 80, dueDate: "", fileUrl: "", fileName: "", fileType: "", timeLimitMinutes: 0 });
   const [pdfFile, setPdfFile] = useState(null);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   // Délai de passation : échéance et temps restant
@@ -39,6 +63,8 @@ export default function TrainingPage() {
   const [stats, setStats] = useState(null);
   const [cells, setCells] = useState([]);
   const [users, setUsers] = useState([]);
+  const [contracts, setContracts] = useState([]);
+  const [projects, setProjects] = useState([]);
 
   const loadList = useCallback(async () => {
     setLoading(true);
@@ -49,6 +75,8 @@ export default function TrainingPage() {
   // Load cells + users for targeting (admin/formateur only)
   useEffect(() => {
     if (!canManage()) return;
+    api.get("/referentials/contracts").then((r) => setContracts(Array.isArray(r.data) ? r.data : [])).catch(() => {});
+    api.get("/referentials/projects").then((r) => setProjects(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     api.get("/admin/cells").then((r) => setCells(Array.isArray(r.data) ? r.data : [])).catch(() => {});
     api.get("/cq/pilots/search", { params: { limit: 500 } }).then((r) => setUsers(Array.isArray(r.data) ? r.data : [])).catch(() => {});
   }, []);
@@ -129,13 +157,15 @@ export default function TrainingPage() {
   }
 
   // Form helpers
-  function resetForm() { setForm({ title: "", description: "", pdfUrl: "", videoUrl: "", category: "", roles: [], targetCells: [], targetUsers: [], questions: [], allowMultipleAttempts: true, passThreshold: 80, dueDate: "", fileUrl: "", fileName: "", fileType: "", timeLimitMinutes: 0 }); setPdfFile(null); }
+  function resetForm() { setForm({ title: "", description: "", pdfUrl: "", videoUrl: "", category: "", roles: [], targetCells: [], targetUsers: [], targetContracts: [], targetProjects: [], coverImage: "", kind: "formation", questions: [], allowMultipleAttempts: true, passThreshold: 80, dueDate: "", fileUrl: "", fileName: "", fileType: "", timeLimitMinutes: 0 }); setPdfFile(null); }
   function openCreate(kind = "formation") {
     resetForm(); setEditing(null); setCreating(true); setMsg(""); setErr("");
+    setForm((f) => ({ ...f, kind }));
     if (kind === "quiz") setForm((f) => ({ ...f, questions: [{ _lid: uid(), question: "", imageData: "", options: ["", ""], correctIndex: 0 }] }));
   }
   function openEdit(t) {
-    setForm({ title: t.title || "", description: t.description || "", pdfUrl: t.pdfUrl || "", videoUrl: t.videoUrl || "", category: t.category || "", roles: t.roles || [], targetCells: t.targetCells || [], targetUsers: (t.targetUsers || []).map((u) => typeof u === "string" ? u : u._id || u), questions: (t.questions || []).map((q) => ({ ...q, _lid: uid() })), allowMultipleAttempts: t.allowMultipleAttempts !== false, passThreshold: Number.isFinite(t.passThreshold) ? t.passThreshold : 80, dueDate: t.dueDate ? String(t.dueDate).slice(0, 10) : "", fileUrl: t.fileUrl || "", fileName: t.fileName || "", fileType: t.fileType || "", timeLimitMinutes: Number(t.timeLimitMinutes) || 0 });
+    setForm({ title: t.title || "", description: t.description || "", pdfUrl: t.pdfUrl || "", videoUrl: t.videoUrl || "", category: t.category || "", roles: t.roles || [], targetCells: t.targetCells || [], targetUsers: (t.targetUsers || []).map((u) => typeof u === "string" ? u : u._id || u), questions: (t.questions || []).map((q) => ({ ...q, _lid: uid() })), allowMultipleAttempts: t.allowMultipleAttempts !== false, passThreshold: Number.isFinite(t.passThreshold) ? t.passThreshold : 80, dueDate: t.dueDate ? String(t.dueDate).slice(0, 10) : "", fileUrl: t.fileUrl || "", fileName: t.fileName || "", fileType: t.fileType || "", timeLimitMinutes: Number(t.timeLimitMinutes) || 0,
+      targetContracts: t.targetContracts || [], targetProjects: t.targetProjects || [], coverImage: t.coverImage || "", kind: kindOfTraining(t) });
     setEditing(t); setCreating(true); setMsg(""); setErr("");
   }
 
@@ -145,9 +175,12 @@ export default function TrainingPage() {
       let pdfData = "";
       if (pdfFile) { pdfData = await new Promise((r) => { const rd = new FileReader(); rd.onload = () => r(rd.result); rd.readAsDataURL(pdfFile); }); }
       const payload = { ...form };
+      // Formation : pas de quiz ; quiz : pas de support (formulaires séparés)
+      if (form.kind === "formation") payload.questions = [];
+      if (form.kind === "quiz" && !payload.questions.length) { setErr("Ajoutez au moins une question au quiz."); setSaving(false); return; }
       if (pdfData) payload.pdfData = pdfData;
-      if (editing?._id) { await api.patch(`/training/${editing._id}`, payload); setMsg("Formation mise à jour."); }
-      else { await api.post("/training", payload); setMsg("Formation créée."); }
+      if (editing?._id) { await api.patch(`/training/${editing._id}`, payload); setMsg(form.kind === "quiz" ? "Quiz mis à jour." : "Formation mise à jour."); }
+      else { await api.post("/training", payload); setMsg(form.kind === "quiz" ? "Quiz créé." : "Formation créée."); }
       setCreating(false); resetForm(); setEditing(null); loadList();
     } catch (e) { setErr(e?.response?.data?.message || "Erreur."); } finally { setSaving(false); }
   }
@@ -171,8 +204,8 @@ export default function TrainingPage() {
     exportToXlsx(`Resultats_${(results.title || "quiz").replace(/\s+/g, "_")}.xlsx`, rows);
   }
 
-  const quizList = trainings.filter((t) => (t.questions || []).length > 0);
-  const formationsList = trainings.filter((t) => !!(t.pdfUrl || t.pdfData || t.videoUrl || (t.questions || []).length === 0));
+  const quizList = trainings.filter((t) => kindOfTraining(t) === "quiz");
+  const formationsList = trainings.filter((t) => kindOfTraining(t) === "formation");
 
   // ==================== VIEWER ====================
   if (selected) {
@@ -371,7 +404,10 @@ export default function TrainingPage() {
           : !list.length ? <div className="card" style={{ padding: 40, textAlign: "center" }}><div style={{ fontSize: "2.5rem", marginBottom: 8 }}><Ico n={isQuizTab ? "edit" : "book"} /></div><div style={{ fontWeight: 700 }}>{isQuizTab ? "Aucun quiz" : "Aucune formation"}</div></div>
             : <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))", gap: 12 }}>
               {list.map((t) => (
-                <div key={t._id} className="card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+                <div key={t._id} className="card training-card" style={{ padding: 16, display: "flex", flexDirection: "column", gap: 8 }}>
+                  <div className={`training-card__cover${t.coverImage ? "" : " is-empty"}`} style={t.coverImage ? { backgroundImage: `url(${t.coverImage})` } : undefined}>
+                    {!t.coverImage && <Ico n={isQuizTab ? "edit" : "book"} />}
+                  </div>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8 }}>
                     <div style={{ flex: 1 }}><div style={{ fontWeight: 800, fontSize: "0.95rem" }}>{t.title}</div>{t.description && <div style={{ color: "var(--muted)", fontSize: "0.82rem", marginTop: 2 }}>{t.description.slice(0, 100)}</div>}</div>
                     {t.category && <span className="badge badge--muted" style={{ fontSize: "0.7rem", flexShrink: 0 }}>{t.category}</span>}
@@ -388,8 +424,10 @@ export default function TrainingPage() {
                     <span style={{ fontSize: "0.72rem", color: "var(--muted)" }}>{fmtDate(t.createdAt)}</span>
                   </div>
                   {canManage() && t.attemptCount !== undefined && <div style={{ fontSize: "0.78rem", color: "var(--muted)" }}>{t.attemptCount} tentatives • Moy: {t.avgScore}%</div>}
-                  {canManage() && ((t.targetCells || []).length > 0 || (t.targetUsers || []).length > 0) && (
+                  {canManage() && ((t.targetCells || []).length > 0 || (t.targetUsers || []).length > 0 || (t.targetContracts || []).length > 0 || (t.targetProjects || []).length > 0) && (
                     <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
+                      {(t.targetContracts || []).map((c) => <span key={`c-${c}`} className="badge badge--primary" style={{ fontSize: "0.68rem" }}>Contrat {c}</span>)}
+                      {(t.targetProjects || []).map((c) => <span key={`p-${c}`} className="badge badge--primary" style={{ fontSize: "0.68rem" }}>Projet {c}</span>)}
                       {(t.targetCells || []).map((c) => <span key={c} className="badge badge--muted" style={{ fontSize: "0.68rem" }}><Ico n="building" /> {c}</span>)}
                       {(t.targetUsers || []).length > 0 && <span className="badge badge--primary" style={{ fontSize: "0.68rem" }}><Ico n="user" /> {t.targetUsers.length} pers.</span>}
                     </div>
@@ -444,13 +482,25 @@ export default function TrainingPage() {
       {creating && (
         <div className="modal-overlay" onClick={() => setCreating(false)}>
           <div className="modal" onClick={(e) => e.stopPropagation()} style={{ maxWidth: 740, maxHeight: "92vh", overflow: "auto" }}>
-            <div style={{ fontWeight: 800, fontSize: "1.05rem", marginBottom: 16 }}>{editing ? "Modifier la formation" : "Créer une formation"}</div>
+            <div style={{ fontWeight: 800, fontSize: "1.05rem", marginBottom: 16 }}>{form.kind === "quiz" ? (editing ? "Modifier le quiz" : "Créer un quiz") : (editing ? "Modifier la formation" : "Créer une formation")}</div>
             <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
               <div style={{ display: "grid", gridTemplateColumns: "2fr 1fr", gap: 10 }}>
-                <div><div className="label" style={{ marginBottom: 4 }}>Titre</div><input className="input" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder="Ex: Formation accueil client" /></div>
+                <div><div className="label" style={{ marginBottom: 4 }}>Titre</div><input className="input" value={form.title} onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} placeholder={form.kind === "quiz" ? "Ex : Quiz sécurité des données" : "Ex : Formation accueil client"} /></div>
                 <div><div className="label" style={{ marginBottom: 4 }}>Catégorie</div><input className="input" value={form.category} onChange={(e) => setForm((f) => ({ ...f, category: e.target.value }))} placeholder="Ex: Accueil, Technique…" /></div>
               </div>
               <div><div className="label" style={{ marginBottom: 4 }}>Description</div><textarea className="input" rows={2} value={form.description} onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))} /></div>
+              <div>
+                <div className="label" style={{ marginBottom: 4 }}>Image {form.kind === "quiz" ? "du quiz" : "de la formation"} <span style={{ fontWeight: 400, color: "var(--muted)" }}>(facultative)</span></div>
+                <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+                  <div className={`training-card__cover training-card__cover--sm${form.coverImage ? "" : " is-empty"}`} style={form.coverImage ? { backgroundImage: `url(${form.coverImage})` } : undefined}>{!form.coverImage && <Ico n="image" />}</div>
+                  <input type="file" accept="image/png,image/jpeg,image/webp" onChange={async (e) => {
+                    const file = e.target.files?.[0]; if (!file) return;
+                    try { const data = await compressImage(file); setForm((f) => ({ ...f, coverImage: data })); } catch { setErr("Image illisible."); }
+                  }} style={{ fontSize: "0.85rem" }} />
+                  {form.coverImage && <button type="button" className="btn btn--ghost btn--sm" aria-label="Retirer l'image" onClick={() => setForm((f) => ({ ...f, coverImage: "" }))}><Ico n="x" /></button>}
+                </div>
+              </div>
+              {form.kind !== "quiz" && <>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
                 <div>
                   <div className="label" style={{ marginBottom: 4 }}>Support PDF ou PowerPoint</div>
@@ -490,6 +540,7 @@ export default function TrainingPage() {
                   )}
                 </div>
               </div>
+              </>}
               <div>
                 <div className="label" style={{ marginBottom: 4 }}>Rôles cibles <span style={{ fontWeight: 400, color: "var(--muted)" }}>(vide = tous)</span></div>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
@@ -499,6 +550,23 @@ export default function TrainingPage() {
                     </label>
                   ))}
                 </div>
+              </div>
+
+              {/* Affectation : contrats / projets */}
+              <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+                {[["targetContracts", "Contrats ciblés", contracts], ["targetProjects", "Projets ciblés", projects]].map(([key, label, list]) => (
+                  <div key={key}>
+                    <div className="label" style={{ marginBottom: 4 }}>{label} <span style={{ fontWeight: 400, color: "var(--muted)" }}>(vide = tous)</span></div>
+                    <div style={{ display: "flex", flexDirection: "column", gap: 4, maxHeight: 110, overflow: "auto", border: "1px solid var(--border)", borderRadius: 8, padding: 8 }}>
+                      {list.length === 0 ? <div style={{ color: "var(--muted)", fontSize: "0.82rem" }}>Aucun élément.</div> : list.map((c) => (
+                        <label key={c._id || c.name} style={{ display: "flex", alignItems: "center", gap: 6, fontSize: "0.85rem" }}>
+                          <input type="checkbox" checked={form[key].includes(c.name)} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.checked ? [...f[key], c.name] : f[key].filter((x) => x !== c.name) }))} />
+                          {c.name}{c.contract && key === "targetProjects" ? <span style={{ color: "var(--muted)", fontSize: "0.78rem" }}> — {c.contract}</span> : ""}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                ))}
               </div>
 
               {/* Targeting: cells */}
@@ -527,6 +595,7 @@ export default function TrainingPage() {
                 </div>
               </div>
 
+              {form.kind === "quiz" && <>
               {/* Quiz settings */}
               <div style={{ borderTop: "1px solid var(--border)", paddingTop: 14 }}>
                 <div style={{ fontWeight: 700, fontSize: "0.9rem", marginBottom: 10 }}><Ico n="settings" /> Paramètres du quiz</div>
@@ -603,6 +672,7 @@ export default function TrainingPage() {
                 ))}
                 {!form.questions.length && <div style={{ color: "var(--muted)", textAlign: "center", padding: 16 }}>Aucune question.</div>}
               </div>
+              </>}
             </div>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginTop: 16 }}>
               <button className="btn btn--ghost" onClick={() => setCreating(false)}>Annuler</button>

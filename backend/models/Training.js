@@ -33,6 +33,13 @@ const TrainingSchema = new mongoose.Schema({
   roles: [{ type: String }],
   targetCells: [{ type: String }],
   targetUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: "User" }],
+  // Affectation par contrat / projet (vide = pas de restriction de ce type)
+  targetContracts: [{ type: String }],
+  targetProjects: [{ type: String }],
+  // Nature : formation (support) ou quiz ; "" = ancien contenu (déduit des questions)
+  kind: { type: String, enum: ["", "formation", "quiz"], default: "" },
+  // Image de couverture (data URL JPEG/PNG/WebP, compressée côté navigateur)
+  coverImage: { type: String, default: "" },
   active: { type: Boolean, default: true },
   // Quiz settings
   allowMultipleAttempts: { type: Boolean, default: true },

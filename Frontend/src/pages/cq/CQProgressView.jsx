@@ -59,13 +59,15 @@ export default function CQProgressView() {
   const range = useMemo(() => (pp.dateFrom ? { dateFrom: pp.dateFrom, dateTo: pp.dateTo } : null), [pp]);
   const periodText = range ? `du ${frDay(range.dateFrom)} au ${frDay(range.dateTo)}` : monthLabel(endMonth);
   const [months, setMonths] = useState(6);
+  const [basis, setBasis] = useState(() => { try { return localStorage.getItem("kcq:progress:basis") || "call"; } catch { return "call"; } });
+  useEffect(() => { try { localStorage.setItem("kcq:progress:basis", basis); } catch { /* ignore */ } }, [basis]);
   const [perim, setPerim] = useState({});
   const [groupBy, setGroupBy] = useState("cell");
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
 
-  const params = useMemo(() => ({ ...pp, months, ...perimeterParams(perim) }), [pp, months, perim]);
+  const params = useMemo(() => ({ ...pp, months, dateBasis: basis, ...perimeterParams(perim) }), [pp, months, basis, perim]);
   useEffect(() => {
     let m = true;
     setLoading(true); setErr("");
@@ -83,7 +85,7 @@ export default function CQProgressView() {
   function onExport() {
     const g = (rows, col) => rows.map((r) => ({ [col]: r.label, "Agents actifs": r.activeAgents, Réalisées: r.done, Attendues: r.expected, Restantes: r.remaining, "Couverture (%)": r.rate ?? "", "Taux d'évaluation (%)": r.evaluationRate ?? "" }));
     exportToXlsx(`Avancement_CQ_${range ? `${range.dateFrom}_${range.dateTo}` : endMonth}.xlsx`, {
-      Tendance: trend.map((t) => ({ "Mois d'appel": t.month, Réalisées: t.done, Attendues: t.expected, Restantes: t.remaining, "Couverture (%)": t.rate ?? "", "Agents évalués": t.evaluatedAgents, "Agents actifs": t.activeAgents, "Taux d'évaluation (%)": t.evaluationRate ?? "" })),
+      Tendance: trend.map((t) => ({ [basis === "evaluation" ? "Mois d'évaluation" : "Mois d'appel"]: t.month, Réalisées: t.done, Attendues: t.expected, Restantes: t.remaining, "Couverture (%)": t.rate ?? "", "Agents évalués": t.evaluatedAgents, "Agents actifs": t.activeAgents, "Taux d'évaluation (%)": t.evaluationRate ?? "" })),
       "Par cellule": g(data?.byCell || [], "Cellule"),
       "Par contrat": g(data?.byContract || [], "Contrat"),
       "Par projet": g(data?.byProject || [], "Projet"),
@@ -93,12 +95,19 @@ export default function CQProgressView() {
 
   return (
     <div className="page">
-      <PageHeader title="Avancement écoutes" subtitle="État d'avancement des évaluations par mois d'appel : réalisé, restant, couverture et tendance."
+      <PageHeader title="Avancement écoutes" subtitle={`État d'avancement des évaluations par ${basis === "evaluation" ? "mois d'évaluation" : "mois d'appel"} : réalisé, restant, couverture et tendance.`}
         right={<button className="btn" type="button" onClick={onExport} disabled={loading || !data}>Exporter Excel</button>} />
 
       <div className="card filters-card" style={{ marginBottom: 12 }}>
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(170px, 1fr))", gap: 12, alignItems: "end" }}>
-          <div style={{ gridColumn: "1 / -1" }}><PeriodFilter value={period} onChange={setPeriod} modes={PERIOD_MODES} /></div>
+          <div style={{ gridColumn: "1 / -1", display: "flex", gap: 16, flexWrap: "wrap", alignItems: "end" }}>
+            <div className="g-seg" role="tablist" aria-label="Base de date">
+              {[["call", "Par mois d'appel"], ["evaluation", "Par mois d'évaluation"]].map(([k, l]) => (
+                <button key={k} type="button" role="tab" aria-selected={basis === k} className={basis === k ? "g-seg__btn is-on" : "g-seg__btn"} onClick={() => setBasis(k)}>{l}</button>
+              ))}
+            </div>
+            <PeriodFilter value={period} onChange={setPeriod} modes={PERIOD_MODES} />
+          </div>
           <label className="label">Tendance
             <Select className="input" value={months} onChange={(e) => setMonths(Number(e.target.value))}>
               <option value={3}>3 mois</option><option value={6}>6 mois</option><option value={12}>12 mois</option>
@@ -116,14 +125,14 @@ export default function CQProgressView() {
       {data && (
         <>
           <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: 12, marginBottom: 16 }}>
-            <KpiCard title="Évaluations réalisées" value={cur.done ?? 0} detail={`Appels ${periodText}`} />
+            <KpiCard title="Évaluations réalisées" value={cur.done ?? 0} detail={`${basis === "evaluation" ? "Évaluées" : "Appels"} ${periodText}`} />
             <KpiCard title="Évaluations restantes" value={cur.remaining ?? 0} detail={`${cur.expected ?? 0} attendues`} tone={(cur.remaining || 0) > 0 ? "warn" : "good"} />
             <KpiCard title="Taux de couverture" value={fmtRate(cur.rate)} tone={toneFor(cur.rate, 95, 70)} formula="Réalisées / attendues" />
             <KpiCard title="Taux d'évaluation" value={fmtRate(cur.evaluationRate)} tone={toneFor(cur.evaluationRate, 95, 70)} detail={`${cur.evaluatedAgents ?? 0} agents évalués / ${cur.activeAgents ?? 0} actifs`} formula="Agents évalués au moins une fois / agents actifs" />
           </div>
 
           <div className="card" style={{ padding: 14, marginBottom: 16 }}>
-            <div style={{ fontWeight: 700, fontSize: "0.9rem", marginBottom: 8 }}>Tendance mensuelle (mois d'appel) — réalisé vs attendu</div>
+            <div style={{ fontWeight: 700, fontSize: "0.9rem", marginBottom: 8 }}>Tendance mensuelle ({basis === "evaluation" ? "mois d'évaluation" : "mois d'appel"}) — réalisé vs attendu</div>
             <div style={{ height: 280 }}>
               <ResponsiveContainer width="100%" height="100%">
                 <ComposedChart data={trend} margin={{ top: 10, right: 20, bottom: 0, left: 0 }}>
@@ -155,7 +164,7 @@ export default function CQProgressView() {
                   <thead><tr><th>Évaluateur</th><th>Rôle</th><th>Évaluations réalisées</th><th>Agents évalués</th><th>Part du volume</th></tr></thead>
                   <tbody>
                     {(data.byEvaluator || []).map((r) => <tr key={r.key}><td style={{ fontWeight: 600 }}>{r.label}</td><td>{r.role || "—"}</td><td>{r.done}</td><td>{r.evaluatedAgents}</td><td>{fmtRate(r.share)}</td></tr>)}
-                    {(data.byEvaluator || []).length === 0 && <tr><td colSpan={5} className="empty-state"><div className="empty-state__text">Aucune évaluation ce mois d'appel.</div></td></tr>}
+                    {(data.byEvaluator || []).length === 0 && <tr><td colSpan={5} className="empty-state"><div className="empty-state__text">Aucune évaluation sur cette période.</div></td></tr>}
                   </tbody>
                 </table>
               </div>

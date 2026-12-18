@@ -68,8 +68,8 @@ async function resolvePopulation(req) {
   return { scope, where, agents, pilotFilterIds };
 }
 
-async function loadScores({ from, to }, pop, query, fields) {
-  const and = [callRangeClause(from, to), typeClause(PRODUCTION_TYPES)];
+async function loadScores({ from, to }, pop, query, fields, basis = "call") {
+  const and = [basis === "evaluation" ? { createdAt: { $gte: from, $lte: to } } : callRangeClause(from, to), typeClause(PRODUCTION_TYPES)];
   if (pop.pilotFilterIds) and.push({ pilot: { $in: pop.pilotFilterIds } });
   const evaluators = csvIds(query.evaluatorId);
   if (evaluators.length) and.push({ evaluator: { $in: evaluators } });
@@ -477,17 +477,21 @@ router.get("/cq-progress", permit(...READERS), async (req, res) => {
     const settings = await getSettings();
     const pop = await resolvePopulation(req);
 
-    const scores = await loadScores({ from, to }, pop, req.query, "pilot evaluator callDate createdAt evaluationType");
+    // Base de date : mois d'appel (défaut) ou mois d'évaluation (date de réalisation)
+    const basis = String(req.query.dateBasis || "") === "evaluation" ? "evaluation" : "call";
+    const refDate = (sc) => (basis === "evaluation" ? sc.createdAt : K.callRefDate(sc));
+    const monthOf = (sc) => { const d = refDate(sc); return d ? K.monthKey(d) : ""; };
+    const scores = await loadScores({ from, to }, pop, req.query, "pilot evaluator callDate createdAt evaluationType", basis);
     const resolve = await targetResolver([...new Set([...months, ...fracs.map((x) => x.month)])], settings.evaluationTargetPerAgentPerMonth);
     const expectedCur = (agents) => Math.round(agents.reduce((t, a) => t + fracs.reduce((u, x) => u + resolve(a, x.month) * x.f, 0), 0));
     const inCur = range
-      ? (s) => { const d = new Date(K.callRefDate(s)); return d >= range.from && d <= range.to; }
-      : (s) => K.callMonth(s) === endMonth;
+      ? (s) => { const d = new Date(refDate(s)); return d >= range.from && d <= range.to; }
+      : (s) => monthOf(s) === endMonth;
     const agentById = new Map(pop.agents.map((a) => [String(a._id), a]));
     const inPop = scores.filter((s) => agentById.has(String(s.pilot)));
 
     const trend = months.map((m) => {
-      const ms = inPop.filter((s) => K.callMonth(s) === m);
+      const ms = inPop.filter((s) => monthOf(s) === m);
       const expected = expectedFor(pop.agents, [m], resolve);
       const evaluated = new Set(ms.map((s) => String(s.pilot))).size;
       return {
@@ -546,7 +550,7 @@ router.get("/cq-progress", permit(...READERS), async (req, res) => {
       endMonth,
       months,
       range: range ? { dateFrom: range.dateFrom, dateTo: range.dateTo } : null,
-      dateBasis: "call",
+      dateBasis: basis,
       current: { ...current, month: endMonth },
       trend,
       byCell: groupAgents("cell"),

@@ -76,6 +76,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
   const [pickingPrime, setPickingPrime] = usePersistentState(`${fk}:picking`, "");
   const [contestedOnly, setContestedOnly] = usePersistentState(`${fk}:contested`, false);
   const [closureQ, setClosureQ] = usePersistentState(`${fk}:closure`, "");
+  const [searchQ, setSearchQ] = useState("");
   const [page, setPage] = useState(1);
   const [items, setItems] = useState([]);
   const [total, setTotal] = useState(0);
@@ -104,7 +105,8 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
     pickingPrime: pickingPrime || undefined,
     contested: contestedOnly ? "yes" : undefined,
     closureCode: closureQ.trim() || undefined,
-  }), [filters, primeSel, pickingPrime, contestedOnly, closureQ, isCalib]);
+    q: searchQ.trim().length >= 2 ? searchQ.trim() : undefined,
+  }), [filters, primeSel, pickingPrime, contestedOnly, closureQ, searchQ, isCalib]);
 
   useEffect(() => { setPage(1); }, [params]);
 
@@ -207,26 +209,32 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
     } catch (e) { setContestErr(e?.response?.data?.message || "Contestation impossible."); }
   }
 
-  /* ---------- Bandeau KPI (ensemble filtré, pas seulement la page) ---------- */
+  /* ---------- Bandeau KPI : mêmes règles que « Performance agents » ----------
+     (périmètre + période + type) ; les filtres rapides du tableau (picking prime,
+     contestées, mois de prime, code clôture, recherche) ne changent que la liste. */
+  const baseParams = useMemo(() => ({
+    ...scopeParams(filters),
+    evaluationType: isCalib ? "calibration" : PRODUCTION_TYPES_CSV,
+  }), [filters, isCalib]);
   const [summary, setSummary] = useState(null);
   const [sumLoading, setSumLoading] = useState(true);
   useEffect(() => {
     let m = true;
     setSumLoading(true);
     const t = setTimeout(() => {
-      api.get(endpoint, { params: { ...params, page: 1, limit: 10, summary: 1 } })
+      api.get(endpoint, { params: { ...baseParams, page: 1, limit: 10, summary: 1 } })
         .then((r) => { if (m) setSummary(r.data?.summary || null); })
         .catch(() => { if (m) setSummary(null); })
         .finally(() => m && setSumLoading(false));
     }, 250);
     return () => { m = false; clearTimeout(t); };
-  }, [endpoint, params, tick]);
+  }, [endpoint, baseParams, tick]);
   const stats = useMemo(() => {
     const sm = summary || {};
     const avg = typeof sm.avgScore === "number" ? sm.avgScore : null;
     return [
       { key: "total", label: `Total ${noun.toLowerCase()}`, value: sm.total ?? total ?? 0, icon: "clipboard", tone: "primary",
-        hint: sm.total ? `${sm.signed || 0} signée(s) ou validée(s) · ${sm.signRate || 0} %` : "Aucune donnée sur la période", bar: sm.signRate || 0 },
+        hint: sm.total ? (total !== sm.total && !loading ? `${total} affichée(s) avec les filtres du tableau` : `${sm.signed || 0} signée(s) ou validée(s) · ${sm.signRate || 0} %`) : "Aucune donnée sur la période", bar: sm.signRate || 0 },
       { key: "avg", label: "Score moyen", value: avg === null ? "—" : `${avg.toFixed(1)} %`, icon: "target",
         tone: avg === null ? "neutral" : avg >= 80 ? "success" : avg >= 50 ? "warning" : "danger",
         pill: avg === null ? null : avg >= 80 ? "Conforme" : avg >= 50 ? "À surveiller" : "Critique",
@@ -238,7 +246,7 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
         hint: sm.total ? `${Math.round(((sm.prime || 0) / sm.total) * 100)} % des ${noun.toLowerCase()}` : "—",
         bar: sm.total ? ((sm.prime || 0) / sm.total) * 100 : 0 },
     ];
-  }, [summary, total, noun]);
+  }, [summary, total, noun, loading]);
 
   /* ---------- Barre d'outils : vues rapides, recherche, filtres repliables ---------- */
   const [showFilters, setShowFilters] = usePersistentState(`${fk}:showFilters`, false);
@@ -348,6 +356,10 @@ export default function EvaluationsList({ role, readOnly = false, embedded = fal
             <button key={k} type="button" role="tab" aria-selected={quick === k} className={quick === k ? "g-seg__btn is-on" : "g-seg__btn"} onClick={() => setQuick(k)}>{l}</button>
           ))}
         </div>
+        <label className="g-search g-search--wide">
+          <Ico n="search" />
+          <input type="search" value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Dossier (EPS) ou nom…" aria-label="Rechercher par dossier ou par nom" />
+        </label>
         <label className="g-search">
           <Ico n="search" />
           <input value={closureQ} onChange={(e) => setClosureQ(e.target.value)} placeholder="Code de clôture…" aria-label="Rechercher un code de clôture" />

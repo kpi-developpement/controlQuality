@@ -7,7 +7,7 @@ import {
   FiCalendar, FiZap, FiSlash, FiThumbsUp, FiXCircle, FiFile, FiGlobe, FiDatabase, FiWifi, FiMapPin, FiKey,
   FiArrowUpRight, FiArrowDownRight, FiPauseCircle, FiFolder, FiCommand, FiGrid, FiAlertCircle, FiInbox,
   FiExternalLink, FiEye, FiEyeOff, FiCopy, FiShuffle, FiChevronRight, FiChevronLeft,
-  FiColumns, FiFilter, FiSearch, FiPercent, FiStar, FiMaximize2, FiMinimize2, FiCheckSquare, FiChevronUp, FiChevronDown,
+  FiColumns, FiFilter, FiSearch, FiPercent, FiStar, FiMaximize2, FiMinimize2, FiCheckSquare, FiChevronUp, FiChevronDown, FiImage,
 } from "react-icons/fi";
 
 /** Icônes de l'interface (remplacent les emojis). Taille = 1em, hérite de la couleur du texte. */
@@ -15,7 +15,7 @@ const MAP = {
   arrowR: FiArrowRight, arrowL: FiArrowLeft, chart: FiBarChart2, clipboard: FiClipboard, checkCircle: FiCheckCircle,
   headphones: FiHeadphones, clock: FiClock, target: FiTarget, check: FiCheck, alert: FiAlertTriangle, edit: FiEdit3,
   user: FiUser, x: FiX, refresh: FiRefreshCw, users: FiUsers, phone: FiPhone, settings: FiSettings,
-  message: FiMessageSquare, pencil: FiEdit2, video: FiVideo, book: FiBookOpen, download: FiDownload, bot: FiCpu,
+  message: FiMessageSquare, pencil: FiEdit2, video: FiVideo, book: FiBookOpen, image: FiImage, download: FiDownload, bot: FiCpu,
   bell: FiBell, plus: FiPlus, trend: FiTrendingUp, rewind: FiRewind, forward: FiFastForward, award: FiAward,
   building: FiBriefcase, trash: FiTrash2, lock: FiLock, repeat: FiRepeat, activity: FiActivity, fileText: FiFileText,
   layers: FiLayers, enter: FiCornerDownLeft, calendar: FiCalendar, zap: FiZap, slash: FiSlash, thumbsUp: FiThumbsUp,
