@@ -1,5 +1,5 @@
 # Project: controlQuality
-_llm_extractor v3.0 · 2026-12-11 14:46 · 19 files · ~7,892 tokens_
+_llm_extractor v3.0 · 2026-12-18 15:28 · 18 files · ~7,354 tokens_
 
 > **How to read:** comments and import/using/package lines are stripped; files marked `[sig]` show signatures only: `{ … }` / `...` = body omitted; `[omitted]` = exists in the project but left out (token budget); `***` = redacted secret.
 
@@ -74,9 +74,8 @@ controlQuality/
       notification.routes.js [sig]
       powerbi.routes.js [sig]
       referentials.routes.js [sig]
-      training.routes.js [sig]
       users.routes.js [sig]
-      … +5 files omitted
+      … +6 files omitted
     scripts/ (2 files omitted)
     src/
       components/ (7 files omitted)
@@ -646,66 +645,6 @@ router.put("/settings", permit("admin"), async (req, res) => { … });
 module.exports = router;
 ```
 
-### backend/routes/training.routes.js · signatures only
-```js
-const express = require("express");
-const path = require("path");
-const multer = require("multer");
-const auth = require("../middleware/auth");
-const permit = require("../middleware/roles");
-const Training = require("../models/Training");
-const Notification = require("../models/Notification");
-const router = express.Router();
-router.use(auth);
-
-function parseDueDate(v) { … }
-
-function parseTimeLimit(v) { … }
-function uploadedPath(v) { … }
-const QUIZ_GRACE_MS = 60 * 1000;
-
-const storage = multer.diskStorage({
-  destination: (req, file, cb) => { … },
-  filename: (req, file, cb) => { … },
-});
-const upload = multer({
-  storage,
-  limits: { fileSize: 500 * 1024 * 1024 },
-  fileFilter: (req, file, cb) => { … },
-});
-
-function convertToPdf(filePath) { … }
-
-router.post("/upload", permit("admin", "formateur"), upload.single("file"), async (req, res) => { … });
-
-router.get("/admin", permit("admin", "formateur"), async (req, res) => { … });
-
-router.get("/history/me", async (req, res) => { … });
-
-router.get("/stats/global", permit("admin", "formateur"), async (req, res) => { … });
-
-const { quizAttemptInfo: myAttemptInfo } = require("../utils/evalRules");
-const isTrainingManager = (req) => ["admin", "formateur"].includes(req.user.role);
-
-router.get("/", async (req, res) => { … });
-
-router.post("/", permit("admin", "formateur"), async (req, res) => { … });
-
-router.get("/:id", async (req, res) => { … });
-
-router.patch("/:id", permit("admin", "formateur"), async (req, res) => { … });
-
-router.delete("/:id", permit("admin"), async (req, res) => { … });
-
-router.post("/:id/start", async (req, res) => { … });
-
-router.post("/:id/attempt", async (req, res) => { … });
-
-router.get("/:id/results", permit("admin", "formateur"), async (req, res) => { … });
-
-module.exports = router;
-```
-
 ### backend/routes/users.routes.js · signatures only
 ```js
 const express = require("express");
@@ -768,4 +707,4 @@ ReactDOM.createRoot(document.getElementById('root')).render(
 );
 ```
 ## Not included
-- omitted (budget): 240 files — see `[omitted]` in Structure
+- omitted (budget): 241 files — see `[omitted]` in Structure
