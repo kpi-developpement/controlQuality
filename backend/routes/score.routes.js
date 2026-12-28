@@ -36,7 +36,7 @@ const { PRODUCTION_TYPES, normalizeType, normalizeDirection, parseTypes, typeCla
 const { getScope, pilotScopeClause, andClause, isPilotInScope, perimeterUserIds } = require("../utils/scope");
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
-const { isContestOpen, canContestRole } = require("../utils/businessDays");
+const { isContestOpen, canContestRole, isInEditCycle } = require("../utils/businessDays");
 const { sendMailLater } = require("../utils/mailer");
 const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -1819,31 +1819,12 @@ router.patch(
         }
       }
 
-      // Restrict edits to current cycle (15 → 14 du mois suivant) based on evaluation creation date
-      if (!isAdmin && !allowCqReeval) {
-        const baseDate = score.createdAt || new Date();
-        const d = new Date(baseDate);
-        const now = new Date();
-
-        // Le cycle courant démarre le 15 du mois courant si on est >= 15,
-        // sinon le 15 du mois précédent.
-        const cycleStart = (ref) => {
-          const x = new Date(ref);
-          if (x.getDate() >= 15) {
-            return new Date(x.getFullYear(), x.getMonth(), 15, 0, 0, 0, 0);
-          }
-          return new Date(x.getFullYear(), x.getMonth() - 1, 15, 0, 0, 0, 0);
-        };
-
-        const startNow = cycleStart(now);
-        const endNow = new Date(startNow.getFullYear(), startNow.getMonth() + 1, 15, 0, 0, 0, 0); // 15 du mois suivant, exclusif
-
-        if (d < startNow || d >= endNow) {
-          return res.status(403).json({
-            message: "Modification autorisée uniquement sur le cycle en cours (du 15 au 14 du mois suivant).",
-            code: "EDIT_CYCLE_LOCK",
-          });
-        }
+      // Modification possible sur le cycle en cours : tout est verrouillé le 16 au matin (admin et réévaluation CQ non limités)
+      if (!isAdmin && !allowCqReeval && !isInEditCycle(score.createdAt || new Date())) {
+        return res.status(403).json({
+          message: "Modification verrouillée : le cycle de cette évaluation est clôturé depuis le 16.",
+          code: "EDIT_CYCLE_LOCK",
+        });
       }
 
       const {

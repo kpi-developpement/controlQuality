@@ -59,4 +59,18 @@ function canContestRole(role, evaluatorRole, isOwn) {
   return false;
 }
 
-module.exports = { canContestRole, CONTEST_WINDOW_DAYS, AUTO_VALIDATION_DAYS, addBusinessDays, contestDeadline, autoValidationDate, isContestOpen, autoValidationCutoff };
+/**
+ * Cycle de modification « du 16 au 15 du mois suivant » : le 16 au matin (00:00),
+ * toutes les évaluations faites avant cette date sont verrouillées.
+ */
+const EDIT_LOCK_DAY = 16;
+function isInEditCycle(dateRef, now = new Date()) {
+  const d = new Date(dateRef);
+  if (!dateRef || Number.isNaN(d.getTime())) return false;
+  const shift = now.getDate() >= EDIT_LOCK_DAY ? 0 : -1;
+  const start = new Date(now.getFullYear(), now.getMonth() + shift, EDIT_LOCK_DAY);
+  const end = new Date(now.getFullYear(), now.getMonth() + shift + 1, EDIT_LOCK_DAY);
+  return d >= start && d < end;
+}
+
+module.exports = { canContestRole, CONTEST_WINDOW_DAYS, AUTO_VALIDATION_DAYS, addBusinessDays, contestDeadline, autoValidationDate, isContestOpen, autoValidationCutoff, isInEditCycle };

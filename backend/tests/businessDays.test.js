@@ -62,3 +62,16 @@ test("contestation : qui peut contester selon l'évaluateur", () => {
   assert.equal(canContestRole("referent", "referent", true), true);
   assert.equal(canContestRole("referent", "referent", false), false);
 });
+
+test("isInEditCycle : tout se verrouille le 16 au matin", () => {
+  const { isInEditCycle } = require("../utils/businessDays");
+  const at = (y, m, d, h = 10) => new Date(y, m - 1, d, h);
+  assert.equal(isInEditCycle(at(2026, 12, 23), at(2026, 12, 28)), true);
+  assert.equal(isInEditCycle(at(2026, 12, 23), at(2027, 1, 15, 23)), true);  // le 15 : encore ouvert
+  assert.equal(isInEditCycle(at(2026, 12, 23), at(2027, 1, 16, 0)), false); // le 16 : verrouillé
+  assert.equal(isInEditCycle(at(2027, 1, 5), at(2027, 1, 16, 8)), false);
+  assert.equal(isInEditCycle(at(2027, 1, 15, 18), at(2027, 1, 16, 8)), false);
+  assert.equal(isInEditCycle(at(2027, 1, 16, 9), at(2027, 1, 16, 11)), true);
+  assert.equal(isInEditCycle(at(2026, 12, 15), at(2026, 12, 28)), false);
+  assert.equal(isInEditCycle(null), false);
+});
