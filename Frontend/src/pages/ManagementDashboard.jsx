@@ -22,7 +22,7 @@ export default function ManagementDashboard({ forcedView, onViewChange, editScor
   }
 
   if (view === "new") {
-    return <NewEvaluationPage title="Nouvelle évaluation" editScoreId={editScoreId} />;
+    return <NewEvaluationPage key={editScoreId || "new"} title={editScoreId ? "Modifier l'évaluation" : "Nouvelle évaluation"} editScoreId={editScoreId} />;
   }
 
   // Contrat Orange
