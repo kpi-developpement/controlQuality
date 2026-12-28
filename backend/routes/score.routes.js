@@ -37,7 +37,7 @@ const { getScope, pilotScopeClause, andClause, isPilotInScope, perimeterUserIds 
 
 const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
 const { isContestOpen, canContestRole } = require("../utils/businessDays");
-const EDIT_WINDOW_MS = 48 * 3600 * 1000; // fenêtre de modification après l'évaluation
+const EDIT_WINDOW_MS = 7 * 24 * 3600 * 1000; // fenêtre de modification : 7 jours après l'évaluation
 const { sendMailLater } = require("../utils/mailer");
 const escapeRx = (v) => String(v).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
@@ -1820,12 +1820,12 @@ router.patch(
         }
       }
 
-      // Modification possible pendant 48 h après l'évaluation (l'admin et la réévaluation CQ ne sont pas limités)
+      // Modification possible pendant 7 jours après l'évaluation (l'admin et la réévaluation CQ ne sont pas limités)
       if (!isAdmin && !allowCqReeval) {
         const created = new Date(score.createdAt || Date.now());
         if (Date.now() - created.getTime() > EDIT_WINDOW_MS) {
           return res.status(403).json({
-            message: "Modification autorisée uniquement pendant 48 h après l'évaluation.",
+            message: "Modification autorisée uniquement pendant 7 jours après l'évaluation.",
             code: "EDIT_WINDOW_LOCK",
           });
         }
